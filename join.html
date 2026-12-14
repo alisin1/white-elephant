@@ -220,11 +220,15 @@ function renderPlayerList(players) {
         <span style="color:var(--green);font-size:.85rem">&#10003; Submitted</span>
       </div>`;
     }
-    return `<button class="player-btn" id="pbtn-${p.id}" onclick="selectPlayer(${p.id}, ${JSON.stringify(p.name)})">
+    return `<button class="player-btn" id="pbtn-${p.id}" data-pid="${p.id}" data-name="${esc(p.name)}" onclick="selectPlayerBtn(this)">
       <span style="font-weight:600">${esc(p.name)}</span>
       <span class="text-xs text-muted">Click to submit &#8594;</span>
     </button>`;
   }).join('');
+}
+
+function selectPlayerBtn(btn) {
+  selectPlayer(parseInt(btn.dataset.pid, 10), btn.dataset.name);
 }
 
 function selectPlayer(id, name) {
