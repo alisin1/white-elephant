@@ -171,6 +171,19 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
     <p>Gift exchange with unwrapping, stealing, and surprises</p>
   </div>
 
+  <div id="resume-banner" style="display:none;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--r);padding:16px 20px;margin-bottom:16px">
+    <div class="row justify-between align-center" style="flex-wrap:wrap;gap:10px">
+      <div>
+        <div style="font-weight:600">&#9654; Game in progress</div>
+        <div class="text-xs text-muted mt8" id="resume-desc"></div>
+      </div>
+      <div class="row" style="gap:8px">
+        <button class="btn btn-primary btn-sm" onclick="resumeGame()">Resume</button>
+        <button class="btn btn-ghost btn-sm" onclick="discardSave()">Discard</button>
+      </div>
+    </div>
+  </div>
+
   <div class="card">
     <h2>Add Players</h2>
     <p class="text-sm mt8">Enter everyone who is playing. Order doesn't matter — it'll be randomized.</p>
@@ -413,6 +426,57 @@ let _id = 0;
 const uid = () => ++_id;
 
 // =====================================================================
+// PERSISTENCE
+// =====================================================================
+function saveState() {
+  try {
+    localStorage.setItem('we-game', JSON.stringify({ S, _id }));
+  } catch (e) {}
+}
+
+function clearSavedState() {
+  localStorage.removeItem('we-game');
+}
+
+function resumeGame() {
+  document.getElementById('resume-banner').style.display = 'none';
+  const raw = localStorage.getItem('we-game');
+  if (!raw) return;
+  try {
+    const snap = JSON.parse(raw);
+    Object.assign(S, snap.S);
+    _id = snap._id || _id;
+    if (S.phase === 'game') { showScreen('screen-game'); renderAll(); }
+    else if (S.phase === 'submit') { showScreen('screen-submit'); showSub('sub-mode'); }
+    else if (S.phase === 'pregame') { showPregame(); }
+    else if (S.phase === 'done') { showScreen('screen-results'); renderResults(); }
+    else { showScreen('screen-setup'); renderSetup(); }
+  } catch (e) { clearSavedState(); }
+}
+
+function discardSave() {
+  clearSavedState();
+  document.getElementById('resume-banner').style.display = 'none';
+}
+
+(function checkForSave() {
+  try {
+    const raw = localStorage.getItem('we-game');
+    if (!raw) return;
+    const snap = JSON.parse(raw);
+    if (!snap.S || snap.S.phase === 'setup') { clearSavedState(); return; }
+    const phase = snap.S.phase;
+    const players = (snap.S.players || []).map(p => p.name).join(', ');
+    const desc = phase === 'game'
+      ? `Turn ${snap.S.currentTurnIdx + 1} · ${players}`
+      : phase === 'done' ? `Game finished · ${players}`
+      : `${players}`;
+    document.getElementById('resume-desc').textContent = desc;
+    document.getElementById('resume-banner').style.display = 'block';
+  } catch (e) { clearSavedState(); }
+})();
+
+// =====================================================================
 // UTILITIES
 // =====================================================================
 function shuffle(arr) {
@@ -637,6 +701,7 @@ function updateRemoteProgress(submitted, total) {
 }
 
 function startFromRemote() {
+  S.phase = 'pregame';
   _remoteGifts.forEach(g => {
     S.gifts.push({
       id: uid(),
@@ -652,6 +717,7 @@ function startFromRemote() {
       isWrapped: true,
     });
   });
+  saveState();
   showPregame();
 }
 
@@ -890,6 +956,8 @@ function startGameplay() {
   S.chainPlayerId = null;
   S.justStolenGiftId = null;
   S.pendingAction = null;
+  S.phase = 'game';
+  saveState();
   showScreen('screen-game');
   renderAll();
 }
@@ -910,6 +978,7 @@ function doUnwrap(giftId) {
   S.justStolenGiftId = null;
   S.pendingAction = null;
   advanceTurn();
+  saveState();
   renderAll();
   toast(`${actor.name} unwrapped a gift!`);
 }
@@ -943,6 +1012,7 @@ function doSteal(giftId) {
 
   S.pendingAction = null;
   checkEndConditions();
+  saveState();
   renderAll();
   toast(`${thief.name} stole from ${victim ? victim.name : 'unknown'}! ${gift.steals >= 3 ? '🔒 Gift is now locked!' : ''}`);
 }
@@ -973,6 +1043,7 @@ function checkEndConditions() {
 
 function endGame() {
   S.phase = 'done';
+  saveState();
   showScreen('screen-results');
   renderResults();
 }
@@ -1264,6 +1335,7 @@ function resetGame() {
   S.roomId = null;
   S.playerTokens = [];
   _remoteGifts = [];
+  clearSavedState();
   renderSetup();
   showScreen('screen-setup');
 }
