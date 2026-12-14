@@ -19,24 +19,19 @@ p{line-height:1.5;color:var(--muted)}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s}
 .btn:hover{opacity:.85}.btn:active{transform:scale(.97)}
 .btn-green{background:var(--green);color:#000}
-.btn-primary{background:var(--accent);color:#000}
 .btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
 .btn-sm{padding:5px 12px;font-size:.8rem}
 .btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
-input[type=text],input[type=url]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s}
-input:focus{border-color:var(--blue)}
+input[type=text]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s}
+input[type=text]:focus{border-color:var(--blue)}
+input[type=file]{display:none}
 label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
 .field{margin-bottom:14px}
 .row{display:flex;gap:10px;align-items:center}
 .mt8{margin-top:8px}.mt16{margin-top:16px}
 .divider{height:1px;background:var(--border);margin:16px 0}
 .text-sm{font-size:.85rem}.text-xs{font-size:.75rem}.text-muted{color:var(--muted)}
-.text-center{text-align:center}
 .anon-banner{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;text-align:center;font-size:.9rem;color:var(--muted);margin-bottom:20px}
-.fetching-status{padding:12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:.9rem;text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
-.preview-box{background:var(--surface2);border:1px solid var(--green);border-radius:8px;padding:12px;display:flex;gap:12px;align-items:center;margin-top:12px}
-.preview-img{width:70px;height:70px;object-fit:contain;border-radius:6px;background:#fff;flex-shrink:0}
-.preview-img.placeholder{display:grid;place-items:center;font-size:2rem;background:var(--border)}
 .color-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:border-color .15s}
 .swatch.selected{border-color:#fff}
@@ -44,10 +39,13 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
 .spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .hero{text-align:center;padding:28px 0 20px}
+.file-upload-label{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:8px;border:1px solid var(--border);font-size:.9rem;font-weight:600;cursor:pointer;background:var(--surface2);color:var(--text);transition:opacity .15s}
+.file-upload-label:hover{opacity:.85}
+.image-preview-box{margin-top:12px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--surface2);display:inline-block;max-width:100%}
+.image-preview-box img{display:block;max-width:100%;max-height:260px;object-fit:contain}
 .player-btn{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;background:var(--surface2);border:2px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:8px;transition:border-color .15s}
 .player-btn:hover{border-color:var(--blue)}
 .player-btn.submitted{border-color:var(--green);cursor:default;opacity:.7}
-.player-btn.selected{border-color:var(--accent)}
 #loading,#error-view,#player-select,#form-view,#done-view{display:none}
 #loading.active,#error-view.active,#player-select.active,#form-view.active,#done-view.active{display:block}
 </style>
@@ -60,14 +58,14 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
   </div>
 
   <div id="loading" class="active">
-    <div class="card text-center" style="padding:40px">
+    <div class="card" style="text-align:center;padding:40px">
       <div class="spinner" style="width:32px;height:32px;margin:0 auto;border-width:3px"></div>
       <p class="mt16">Loading...</p>
     </div>
   </div>
 
   <div id="error-view">
-    <div class="card text-center" style="padding:40px">
+    <div class="card" style="text-align:center;padding:40px">
       <div style="font-size:3rem">&#10060;</div>
       <h2 class="mt8" id="error-title">Link Invalid</h2>
       <p class="mt8" id="error-msg">This game link is invalid or has expired.</p>
@@ -90,52 +88,48 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
         <button class="btn btn-ghost btn-sm" onclick="showView('player-select')">&#8592; Back</button>
         <h2 id="form-title">Submit Your Gift</h2>
       </div>
-      <p class="text-sm">Find an item on Amazon and paste the product page URL below.</p>
       <div class="divider"></div>
+
       <div class="field">
-        <label>Amazon Product URL *</label>
-        <div class="row">
-          <input type="url" id="amazon-url-input" placeholder="https://www.amazon.com/dp/..." />
-          <button class="btn btn-ghost btn-sm" onclick="fetchProduct()" id="fetch-btn">Fetch</button>
+        <label>Item Description *</label>
+        <input type="text" id="desc-input" placeholder="e.g. Cozy blanket, Fancy coffee maker..." maxlength="100" />
+      </div>
+
+      <div class="field">
+        <label>Product Image (optional)</label>
+        <label class="file-upload-label" for="image-input">&#128247; Choose Image</label>
+        <input type="file" id="image-input" accept="image/*" onchange="handleImageUpload(this)" />
+        <div id="image-preview" style="display:none;margin-top:10px">
+          <div class="image-preview-box">
+            <img id="preview-img" src="" alt="Preview" />
+          </div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="clearImage()">Remove image</button>
         </div>
       </div>
-      <div id="fetch-status" class="fetching-status" style="display:none"></div>
-      <div id="product-preview" style="display:none"></div>
-      <div id="manual-fields" style="display:none">
-        <div class="field">
-          <label>Product Name *</label>
-          <input type="text" id="manual-title" placeholder="Enter product name..." maxlength="100" />
-        </div>
-        <div class="field">
-          <label>Product Image URL (optional)</label>
-          <input type="url" id="manual-image" placeholder="https://..." />
-        </div>
+
+      <div class="divider"></div>
+      <h3 class="text-sm" style="color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Gift Wrapping</h3>
+      <div class="mt8">
+        <label class="text-xs">Box Color</label>
+        <div class="color-swatches" id="box-color-swatches"></div>
       </div>
-      <div id="wrapping-options" style="display:none">
-        <div class="divider"></div>
-        <h3 class="text-sm" style="color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Gift Wrapping</h3>
-        <div class="mt8">
-          <label class="text-xs">Box Color</label>
-          <div class="color-swatches" id="box-color-swatches"></div>
-        </div>
-        <div class="mt8">
-          <label class="text-xs">Ribbon Color</label>
-          <div class="color-swatches" id="ribbon-color-swatches"></div>
-        </div>
-        <div class="mt8">
-          <label class="text-xs">Bow</label>
-          <div class="color-swatches" id="bow-swatches"></div>
-        </div>
+      <div class="mt8">
+        <label class="text-xs">Ribbon Color</label>
+        <div class="color-swatches" id="ribbon-color-swatches"></div>
       </div>
-      <div class="mt16 row" style="justify-content:space-between">
-        <button class="btn btn-ghost" onclick="skipFetch()">Enter manually</button>
+      <div class="mt8">
+        <label class="text-xs">Bow</label>
+        <div class="color-swatches" id="bow-swatches"></div>
+      </div>
+
+      <div class="mt16" style="display:flex;justify-content:flex-end">
         <button class="btn btn-green" id="submit-gift-btn" onclick="submitGift()" disabled>Wrap It! &#127873;</button>
       </div>
     </div>
   </div>
 
   <div id="done-view">
-    <div class="card text-center" style="padding:40px">
+    <div class="card" style="text-align:center;padding:40px">
       <div style="font-size:3.5rem">&#127873;</div>
       <h2 class="mt8">Gift Submitted!</h2>
       <p class="mt16">Your gift is in the exchange. The host will start the game once everyone has submitted.</p>
@@ -153,8 +147,8 @@ const BOWS = ['&#127872;','&#10024;','&#127881;','&#11088;','&#127880;'];
 let chosenBoxColor = BOX_COLORS[0];
 let chosenRibbonColor = RIBBON_COLORS[0];
 let chosenBow = BOWS[0];
-let fetchedProduct = { title: '', image: null, success: false };
 let selectedPlayerId = null;
+let uploadedImageDataUrl = null;
 let gameData = null;
 
 const params = new URLSearchParams(location.search);
@@ -189,13 +183,9 @@ async function init() {
     renderPlayerList(gameData.players);
     showView('player-select');
 
-    // Live updates as others submit
     const socket = io();
     socket.emit('join_game', gameId);
-    socket.on('gift_submitted', data => {
-      const btn = document.getElementById(`pbtn-${data.submittedPlayerId || ''}`);
-      refreshPlayerList();
-    });
+    socket.on('gift_submitted', () => refreshPlayerList());
     socket.on('player_updated', () => refreshPlayerList());
   } catch (e) {
     document.getElementById('error-msg').textContent = 'This game link is invalid or the game has expired.';
@@ -235,25 +225,58 @@ function selectPlayer(id, name) {
   selectedPlayerId = id;
   document.getElementById('form-title').textContent = `${name}'s Gift`;
   resetForm();
-  showView('form-view');
-}
-
-function resetForm() {
-  fetchedProduct = { title: '', image: null, success: false };
-  document.getElementById('amazon-url-input').value = '';
-  document.getElementById('fetch-status').style.display = 'none';
-  document.getElementById('product-preview').style.display = 'none';
-  document.getElementById('manual-fields').style.display = 'none';
-  document.getElementById('wrapping-options').style.display = 'none';
-  document.getElementById('submit-gift-btn').disabled = true;
-  document.getElementById('manual-title').value = '';
-  document.getElementById('manual-image').value = '';
-  const idx = gameData ? gameData.players.findIndex(p => p.id === selectedPlayerId) : 0;
+  const idx = gameData ? gameData.players.findIndex(p => p.id === id) : 0;
   chosenBoxColor = BOX_COLORS[idx % BOX_COLORS.length];
   chosenRibbonColor = RIBBON_COLORS[idx % RIBBON_COLORS.length];
   chosenBow = BOWS[idx % BOWS.length];
   renderColorPickers();
+  showView('form-view');
 }
+
+function resetForm() {
+  document.getElementById('desc-input').value = '';
+  document.getElementById('submit-gift-btn').disabled = true;
+  clearImage();
+}
+
+function handleImageUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX = 600;
+      let w = img.width, h = img.height;
+      if (w > MAX || h > MAX) {
+        if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+        else { w = Math.round(w * MAX / h); h = MAX; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      uploadedImageDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      document.getElementById('preview-img').src = uploadedImageDataUrl;
+      document.getElementById('image-preview').style.display = 'block';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  uploadedImageDataUrl = null;
+  document.getElementById('image-input').value = '';
+  document.getElementById('image-preview').style.display = 'none';
+  document.getElementById('preview-img').src = '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('desc-input').addEventListener('input', () => {
+    document.getElementById('submit-gift-btn').disabled =
+      !document.getElementById('desc-input').value.trim();
+  });
+});
 
 function renderColorPickers() {
   document.getElementById('box-color-swatches').innerHTML = BOX_COLORS.map(c =>
@@ -274,92 +297,22 @@ function pickColor(type, color) {
 }
 function pickBow(bow) { chosenBow = bow; renderColorPickers(); }
 
-async function fetchProduct() {
-  const url = document.getElementById('amazon-url-input').value.trim();
-  if (!url) return;
-  const statusEl = document.getElementById('fetch-status');
-  statusEl.style.display = 'flex';
-  statusEl.innerHTML = '<div class="spinner"></div> Fetching product info...';
-  statusEl.style.color = '';
-  document.getElementById('fetch-btn').disabled = true;
-  document.getElementById('product-preview').style.display = 'none';
-  document.getElementById('manual-fields').style.display = 'none';
-  document.getElementById('submit-gift-btn').disabled = true;
-  try {
-    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
-    const resp = await fetch(proxyUrl, { signal: AbortSignal.timeout(12000) });
-    if (!resp.ok) throw new Error();
-    const data = await resp.json();
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(data.contents, 'text/html');
-    const title =
-      doc.querySelector('#productTitle')?.textContent?.trim() ||
-      doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.replace(' - Amazon.com','').trim() || '';
-    const image =
-      doc.querySelector('#landingImage')?.getAttribute('src') ||
-      doc.querySelector('#imgTagWrapperId img')?.getAttribute('src') ||
-      doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || null;
-    if (title) {
-      fetchedProduct = { title, image, success: true };
-      showProductPreview(title, image);
-      statusEl.style.display = 'none';
-      document.getElementById('wrapping-options').style.display = 'block';
-      document.getElementById('submit-gift-btn').disabled = false;
-    } else throw new Error();
-  } catch (e) {
-    statusEl.innerHTML = '&#9888;&#65039; Could not fetch automatically — enter details below';
-    statusEl.style.color = 'var(--accent)';
-    showManualFields();
-  } finally {
-    document.getElementById('fetch-btn').disabled = false;
-  }
-}
-
-function showProductPreview(title, image) {
-  const el = document.getElementById('product-preview');
-  el.style.display = 'block';
-  el.innerHTML = `<div class="preview-box">
-    ${image ? `<img src="${esc(image)}" class="preview-img" onerror="this.style.display='none'">` : `<div class="preview-img placeholder">&#127873;</div>`}
-    <div>
-      <div style="font-weight:600;font-size:.9rem;line-height:1.3">${esc(title)}</div>
-      <div class="text-xs text-muted mt8">Looking good! Customize your wrapping below.</div>
-    </div>
-  </div>`;
-  document.getElementById('wrapping-options').style.display = 'block';
-}
-
-function showManualFields() {
-  document.getElementById('manual-fields').style.display = 'block';
-  document.getElementById('wrapping-options').style.display = 'block';
-  document.getElementById('manual-title').addEventListener('input', checkManualReady);
-  checkManualReady();
-}
-
-function checkManualReady() {
-  document.getElementById('submit-gift-btn').disabled = !document.getElementById('manual-title').value.trim();
-}
-
-function skipFetch() {
-  document.getElementById('fetch-status').style.display = 'none';
-  showManualFields();
-}
-
 async function submitGift() {
-  const url = document.getElementById('amazon-url-input').value.trim();
-  let title = fetchedProduct.title;
-  let image = fetchedProduct.image;
-  const manualTitle = document.getElementById('manual-title').value.trim();
-  const manualImage = document.getElementById('manual-image').value.trim();
-  if (manualTitle) title = manualTitle;
-  if (manualImage) image = manualImage;
+  const title = document.getElementById('desc-input').value.trim();
   if (!title || selectedPlayerId === null) return;
-
   document.getElementById('submit-gift-btn').disabled = true;
   try {
     const resp = await fetch(`/api/games/${gameId}/submit/${selectedPlayerId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url, title, image, boxColor: chosenBoxColor, ribbonColor: chosenRibbonColor, bow: chosenBow }),
+      body: JSON.stringify({
+        url: '',
+        title,
+        image: uploadedImageDataUrl || null,
+        boxColor: chosenBoxColor,
+        ribbonColor: chosenRibbonColor,
+        bow: chosenBow,
+      }),
     });
     if (!resp.ok) throw new Error();
     showView('done-view');
