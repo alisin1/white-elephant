@@ -146,16 +146,23 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
 .confetti-row{display:flex;justify-content:center;gap:8px;font-size:1.8rem;margin:16px 0}
 .spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Lobby */
+.lobby-game-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface2);border-radius:8px;margin-bottom:8px;gap:12px;flex-wrap:wrap}
+.lobby-phase{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:12px}
+.lobby-phase.submit{background:#3a3010;color:var(--gold)}
+.lobby-phase.pregame,.lobby-phase.ready{background:#1a2a3a;color:var(--blue)}
+.lobby-phase.game{background:#1a3a1a;color:var(--green)}
+.lobby-phase.done{background:var(--surface);color:var(--muted)}
 /* Remote submission mode */
 .mode-cards{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
 .mode-card{flex:1;min-width:200px;background:var(--surface2);border:2px solid var(--border);border-radius:var(--r);padding:24px;cursor:pointer;transition:border-color .2s,transform .15s;text-align:center}
 .mode-card:hover{border-color:var(--blue);transform:translateY(-2px)}
 .mode-card .icon{font-size:2.5rem;margin-bottom:12px}
 .remote-player-row{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border-radius:8px;margin-bottom:8px;flex-wrap:wrap}
-.remote-link{flex:1;font-size:.75rem;color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;min-width:0}
 .remote-badge{font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:12px;flex-shrink:0}
 .remote-badge.waiting{background:#3a3010;color:var(--gold)}
 .remote-badge.done{background:#1a3a1a;color:var(--green)}
+.remote-badge.removed{background:var(--surface);color:var(--muted);text-decoration:line-through}
 .sub-progress-box{text-align:center;padding:14px;background:var(--surface2);border-radius:8px;margin-bottom:16px;font-size:.95rem;font-weight:600}
 .toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:.9rem;z-index:2000;transform:translateY(80px);opacity:0;transition:all .3s;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .toast.show{transform:translateY(0);opacity:1}
@@ -163,29 +170,42 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
 </head>
 <body>
 
+<!-- ==================== LOBBY SCREEN ==================== -->
+<div id="screen-lobby" class="screen active">
+<div class="center">
+  <div style="text-align:center;padding:40px 0 28px">
+    <h1>&#127873; White Elephant</h1>
+    <p style="font-size:1.05rem;margin-top:8px">Gift exchange with unwrapping, stealing, and surprises</p>
+  </div>
+  <div class="card">
+    <div class="row justify-between align-center" style="margin-bottom:16px">
+      <h2>Games</h2>
+      <button class="btn btn-primary btn-sm" onclick="newGame()">+ New Game</button>
+    </div>
+    <div id="lobby-game-list">
+      <p class="text-sm text-muted text-center" style="padding:20px">No games yet. Create one to get started.</p>
+    </div>
+  </div>
+</div>
+</div>
+
 <!-- ==================== SETUP SCREEN ==================== -->
-<div id="screen-setup" class="screen active">
+<div id="screen-setup" class="screen">
 <div class="center">
   <div class="hero">
-    <h1>&#127873; White Elephant</h1>
-    <p>Gift exchange with unwrapping, stealing, and surprises</p>
+    <h1>&#127873; New Game</h1>
+    <p>Set up players and a name for this exchange</p>
   </div>
 
-  <div id="resume-banner" style="display:none;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--r);padding:16px 20px;margin-bottom:16px">
-    <div class="row justify-between align-center" style="flex-wrap:wrap;gap:10px">
-      <div>
-        <div style="font-weight:600">&#9654; Game in progress</div>
-        <div class="text-xs text-muted mt8" id="resume-desc"></div>
-      </div>
-      <div class="row" style="gap:8px">
-        <button class="btn btn-primary btn-sm" onclick="resumeGame()">Resume</button>
-        <button class="btn btn-ghost btn-sm" onclick="discardSave()">Discard</button>
-      </div>
+  <div class="card" style="margin-bottom:16px">
+    <h2>Game Name</h2>
+    <div class="mt8">
+      <input type="text" id="game-name-input" placeholder="e.g. Team Alpha White Elephant 2024" maxlength="60" />
     </div>
   </div>
 
   <div class="card">
-    <h2>Add Players</h2>
+    <h2>Players</h2>
     <p class="text-sm mt8">Enter everyone who is playing. Order doesn't matter — it'll be randomized.</p>
     <div class="divider"></div>
     <div id="player-list"></div>
@@ -195,7 +215,10 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
     </div>
     <div class="mt24 row" style="justify-content:space-between;align-items:center">
       <span class="text-sm text-muted" id="player-count-label">Add at least 2 players to start</span>
-      <button class="btn btn-primary" id="start-btn" onclick="startSubmission()" disabled>Start Game &#8594;</button>
+      <div class="row" style="gap:8px">
+        <button class="btn btn-ghost" onclick="showScreen('screen-lobby')">&#8592; Back</button>
+        <button class="btn btn-primary" id="start-btn" onclick="startSubmission()" disabled>Collect Gifts &#8594;</button>
+      </div>
     </div>
   </div>
 </div>
@@ -304,11 +327,18 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
   <!-- Remote waiting room -->
   <div id="sub-remote" style="display:none">
     <div class="card" style="margin-top:20px">
-      <h2>Remote Gift Submission</h2>
-      <p class="text-sm mt8">Share each player's unique link. The game starts once everyone has submitted.</p>
+      <h2>Collecting Gifts</h2>
+      <p class="text-sm mt8">Share this link with your team. Everyone opens it and picks their name to submit.</p>
       <div class="divider"></div>
+      <div id="remote-join-link-box" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+        <div class="text-xs text-muted" style="margin-bottom:6px">Share this link</div>
+        <div class="row" style="gap:8px">
+          <span id="remote-join-link" style="flex:1;font-size:.8rem;color:var(--blue);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+          <button class="btn btn-ghost btn-sm" onclick="copyJoinLink()">Copy</button>
+        </div>
+      </div>
       <div class="sub-progress-box" id="remote-progress-box">
-        <span id="remote-progress-text">Setting up room...</span>
+        <span id="remote-progress-text">Setting up...</span>
       </div>
       <div id="remote-player-list"></div>
       <div class="mt16 row" style="justify-content:flex-end;gap:8px">
@@ -381,7 +411,7 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
     </table>
   </div>
   <div class="text-center mt24">
-    <button class="btn btn-ghost" onclick="resetGame()">Play Again</button>
+    <button class="btn btn-ghost" onclick="resetGame()">&#8592; Back to Lobby</button>
   </div>
 </div>
 </div>
@@ -413,9 +443,9 @@ const S = {
   chainPlayerId: null,
   justStolenGiftId: null,
   submitIdx: 0,
-  pendingAction: null, // 'unwrap'|'steal'|null
-  roomId: null,
-  playerTokens: [],
+  pendingAction: null,
+  gameId: null,
+  gameName: '',
 };
 
 const BOX_COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#c0932b','#16a085','#e91e63'];
@@ -426,55 +456,102 @@ let _id = 0;
 const uid = () => ++_id;
 
 // =====================================================================
-// PERSISTENCE
+// PERSISTENCE (per-game, keyed by gameId)
 // =====================================================================
 function saveState() {
+  if (!S.gameId) return;
   try {
-    localStorage.setItem('we-game', JSON.stringify({ S, _id }));
+    localStorage.setItem(`we-game-${S.gameId}`, JSON.stringify({ S, _id }));
   } catch (e) {}
 }
 
 function clearSavedState() {
-  localStorage.removeItem('we-game');
+  if (S.gameId) localStorage.removeItem(`we-game-${S.gameId}`);
 }
 
-function resumeGame() {
-  document.getElementById('resume-banner').style.display = 'none';
-  const raw = localStorage.getItem('we-game');
-  if (!raw) return;
+function getSavedGames() {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key || !key.startsWith('we-game-')) continue;
+    try {
+      const snap = JSON.parse(localStorage.getItem(key));
+      if (snap && snap.S && snap.S.gameId) out.push(snap.S);
+    } catch (e) {}
+  }
+  return out;
+}
+
+// =====================================================================
+// LOBBY
+// =====================================================================
+function newGame() {
+  Object.assign(S, {
+    phase: 'setup', players: [], gifts: [], turnOrder: [],
+    currentTurnIdx: 0, chainPlayerId: null, justStolenGiftId: null,
+    submitIdx: 0, pendingAction: null, gameId: null, gameName: '',
+  });
+  _id = 0;
+  _remoteGifts = [];
+  document.getElementById('game-name-input').value = '';
+  renderSetup();
+  showScreen('screen-setup');
+}
+
+function renderLobby() {
+  const games = getSavedGames().sort((a, b) => {
+    const order = { game: 0, submit: 1, pregame: 2, done: 3 };
+    return (order[a.phase] ?? 9) - (order[b.phase] ?? 9);
+  });
+  const container = document.getElementById('lobby-game-list');
+  if (games.length === 0) {
+    container.innerHTML = '<p class="text-sm text-muted text-center" style="padding:20px">No games yet. Create one to get started.</p>';
+    return;
+  }
+  const phaseLabel = { submit: 'Collecting gifts', pregame: 'Ready to start', game: 'In progress', done: 'Finished' };
+  container.innerHTML = games.map(gs => {
+    const label = phaseLabel[gs.phase] || gs.phase;
+    const playerNames = (gs.players || []).map(p => p.name).join(', ');
+    return `<div class="lobby-game-row">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600">${esc(gs.gameName || 'White Elephant')}</div>
+        <div class="text-xs text-muted mt8">${esc(playerNames)}</div>
+      </div>
+      <span class="lobby-phase ${gs.phase}">${label}</span>
+      <div class="row" style="gap:6px;flex-shrink:0">
+        <button class="btn btn-blue btn-sm" onclick="openGame(${JSON.stringify(gs.gameId)})">Open</button>
+        <button class="btn btn-ghost btn-sm" onclick="deleteGame(${JSON.stringify(gs.gameId)})">&#10005;</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openGame(gameId) {
+  const raw = localStorage.getItem(`we-game-${gameId}`);
+  if (!raw) { toast('Game not found.'); renderLobby(); return; }
   try {
     const snap = JSON.parse(raw);
     Object.assign(S, snap.S);
     _id = snap._id || _id;
+    _remoteGifts = [];
     if (S.phase === 'game') { showScreen('screen-game'); renderAll(); }
-    else if (S.phase === 'submit') { showScreen('screen-submit'); showSub('sub-mode'); }
+    else if (S.phase === 'submit') {
+      showScreen('screen-submit');
+      showSub('sub-remote');
+      reattachRemoteGame();
+    }
     else if (S.phase === 'pregame') { showPregame(); }
     else if (S.phase === 'done') { showScreen('screen-results'); renderResults(); }
     else { showScreen('screen-setup'); renderSetup(); }
-  } catch (e) { clearSavedState(); }
+  } catch (e) { toast('Could not open game.'); }
 }
 
-function discardSave() {
-  clearSavedState();
-  document.getElementById('resume-banner').style.display = 'none';
+function deleteGame(gameId) {
+  localStorage.removeItem(`we-game-${gameId}`);
+  renderLobby();
 }
 
-(function checkForSave() {
-  try {
-    const raw = localStorage.getItem('we-game');
-    if (!raw) return;
-    const snap = JSON.parse(raw);
-    if (!snap.S || snap.S.phase === 'setup') { clearSavedState(); return; }
-    const phase = snap.S.phase;
-    const players = (snap.S.players || []).map(p => p.name).join(', ');
-    const desc = phase === 'game'
-      ? `Turn ${snap.S.currentTurnIdx + 1} · ${players}`
-      : phase === 'done' ? `Game finished · ${players}`
-      : `${players}`;
-    document.getElementById('resume-desc').textContent = desc;
-    document.getElementById('resume-banner').style.display = 'block';
-  } catch (e) { clearSavedState(); }
-})();
+renderLobby();
 
 // =====================================================================
 // UTILITIES
@@ -585,8 +662,6 @@ document.getElementById('new-player-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') addPlayer();
 });
 
-renderSetup();
-
 // =====================================================================
 // SUBMISSION PHASE
 // =====================================================================
@@ -597,6 +672,7 @@ let chosenBow = BOWS[0];
 
 function startSubmission() {
   if (S.players.length < 2) return;
+  S.gameName = document.getElementById('game-name-input').value.trim() || 'White Elephant';
   S.phase = 'submit';
   S.submitIdx = 0;
   showScreen('screen-submit');
@@ -612,56 +688,118 @@ let _remoteGifts = [];
 
 function startRemoteMode() {
   showSub('sub-remote');
+  document.getElementById('remote-join-link-box').style.display = 'none';
   document.getElementById('remote-player-list').innerHTML = '';
-  document.getElementById('remote-progress-text').textContent = 'Setting up room...';
+  document.getElementById('remote-progress-text').textContent = 'Setting up...';
+  document.getElementById('remote-progress-box').style.color = '';
   document.getElementById('remote-start-btn').disabled = true;
   _remoteGifts = [];
-  createRemoteRoom();
+  createRemoteGame();
 }
 
-async function createRemoteRoom() {
+async function createRemoteGame() {
   try {
-    const resp = await fetch('/api/rooms', {
+    const resp = await fetch('/api/games', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ players: S.players.map(p => ({ id: p.id, name: p.name })) }),
+      body: JSON.stringify({
+        name: S.gameName,
+        players: S.players.map(p => ({ id: p.id, name: p.name })),
+      }),
     });
     if (!resp.ok) throw new Error('Server error');
-    const { roomId, tokens } = await resp.json();
-
-    S.roomId = roomId;
-    S.playerTokens = tokens;
-
-    if (!_remoteSocket) _remoteSocket = io();
-    _remoteSocket.emit('join_room', roomId);
-    _remoteSocket.off('gift_submitted');
-    _remoteSocket.on('gift_submitted', data => {
-      onRemoteGiftSubmitted(data);
-      if (data.allDone && data.gifts) _remoteGifts = data.gifts;
-    });
-
-    updateRemoteProgress(0, tokens.length);
-    renderRemoteLinks(tokens, roomId);
+    const { gameId } = await resp.json();
+    S.gameId = gameId;
+    saveState();
+    attachRemoteSocket();
+    renderRemoteWaiting();
   } catch (e) {
-    document.getElementById('remote-progress-text').textContent = 'Could not create room. Is the server running?';
+    document.getElementById('remote-progress-text').textContent = 'Could not connect to server.';
     document.getElementById('remote-progress-box').style.color = 'var(--red)';
   }
 }
 
-function renderRemoteLinks(tokens, roomId) {
-  const base = window.location.origin;
-  document.getElementById('remote-player-list').innerHTML = tokens.map(t => {
-    const url = `${base}/submit.html?room=${encodeURIComponent(roomId)}&token=${encodeURIComponent(t.token)}`;
-    return `<div class="remote-player-row" id="prow-${t.token}">
-      <span style="font-weight:600;min-width:90px;flex-shrink:0">${esc(t.name)}</span>
-      <span class="remote-link" title="${esc(url)}">${esc(url)}</span>
-      <button class="btn btn-ghost btn-sm" onclick="copyLink(${JSON.stringify(url)})">Copy</button>
-      <span class="remote-badge waiting" id="pbadge-${t.token}">Waiting</span>
-    </div>`;
-  }).join('');
+function attachRemoteSocket() {
+  if (!_remoteSocket) _remoteSocket = io();
+  _remoteSocket.emit('join_game', S.gameId);
+  _remoteSocket.off('gift_submitted');
+  _remoteSocket.off('player_updated');
+  _remoteSocket.on('gift_submitted', data => {
+    if (data.allDone && data.gifts) _remoteGifts = data.gifts;
+    syncRemoteStatus(data.submitted, data.total);
+    // mark the submitter
+    const p = S.players.find(p => p.name === data.name);
+    if (p) markPlayerSubmitted(p.id);
+    if (data.allDone) {
+      document.getElementById('remote-start-btn').disabled = false;
+      toast('All gifts are in! Click Start Game to begin.', 5000);
+    }
+  });
+  _remoteSocket.on('player_updated', data => {
+    if (data.allDone && data.gifts) _remoteGifts = data.gifts;
+    if (data.removed) {
+      const badge = document.getElementById(`pbadge-${data.playerId}`);
+      if (badge) { badge.className = 'remote-badge removed'; badge.textContent = 'Removed'; }
+      const row = document.getElementById(`prow-${data.playerId}`);
+      if (row) row.style.opacity = '0.45';
+    }
+    syncRemoteStatus(data.submitted, data.total);
+    if (data.allDone) {
+      document.getElementById('remote-start-btn').disabled = false;
+      toast('All gifts are in! Click Start Game to begin.', 5000);
+    }
+  });
 }
 
-function copyLink(url) {
+function reattachRemoteGame() {
+  if (!S.gameId) return;
+  renderRemoteWaiting();
+  attachRemoteSocket();
+  // Sync current status from server
+  fetch(`/api/games/${S.gameId}`).then(r => r.json()).then(data => {
+    if (!data.players) return;
+    const submitted = data.players.filter(p => p.submitted).length;
+    syncRemoteStatus(submitted, data.players.length);
+    data.players.forEach(p => { if (p.submitted) markPlayerSubmitted(p.id); });
+    if (submitted === data.players.length && data.players.length > 0) {
+      document.getElementById('remote-start-btn').disabled = false;
+    }
+  }).catch(() => {});
+}
+
+function renderRemoteWaiting() {
+  const joinUrl = `${window.location.origin}/join.html?game=${encodeURIComponent(S.gameId)}`;
+  document.getElementById('remote-join-link').textContent = joinUrl;
+  document.getElementById('remote-join-link-box').style.display = 'block';
+
+  syncRemoteStatus(0, S.players.length);
+
+  document.getElementById('remote-player-list').innerHTML = S.players.map(p =>
+    `<div class="remote-player-row" id="prow-${p.id}">
+      <span style="font-weight:600;flex:1">${esc(p.name)}</span>
+      <span class="remote-badge waiting" id="pbadge-${p.id}">Waiting</span>
+      <button class="btn btn-ghost btn-sm" onclick="removePlayerFromGame(${p.id}, ${JSON.stringify(p.name)})" title="Remove from game">&#10005;</button>
+    </div>`
+  ).join('');
+}
+
+function markPlayerSubmitted(playerId) {
+  const badge = document.getElementById(`pbadge-${playerId}`);
+  if (badge && badge.className.includes('waiting')) {
+    badge.className = 'remote-badge done';
+    badge.textContent = '✓ Submitted';
+  }
+}
+
+function syncRemoteStatus(submitted, total) {
+  const el = document.getElementById('remote-progress-text');
+  el.textContent = `${submitted} / ${total} gifts submitted`;
+  document.getElementById('remote-progress-box').style.color =
+    submitted === total && total > 0 ? 'var(--green)' : '';
+}
+
+function copyJoinLink() {
+  const url = document.getElementById('remote-join-link').textContent;
   if (navigator.clipboard) {
     navigator.clipboard.writeText(url).then(() => toast('Link copied!')).catch(() => fallbackCopy(url));
   } else {
@@ -681,23 +819,27 @@ function fallbackCopy(url) {
   toast('Link copied!');
 }
 
-function onRemoteGiftSubmitted(data) {
-  const token = S.playerTokens.find(t => t.name === data.name);
-  if (token) {
-    const badge = document.getElementById(`pbadge-${token.token}`);
-    if (badge) { badge.className = 'remote-badge done'; badge.textContent = '✓ Submitted'; }
+async function removePlayerFromGame(playerId, playerName) {
+  if (!S.gameId) {
+    // Local mode — just remove from S.players
+    S.players = S.players.filter(p => p.id !== playerId);
+    renderRemoteWaiting();
+    return;
   }
-  updateRemoteProgress(data.submitted, data.total);
-  if (data.allDone) {
-    document.getElementById('remote-start-btn').disabled = false;
-    toast('All gifts are in! Click Start Game to begin.', 5000);
+  try {
+    const resp = await fetch(`/api/games/${S.gameId}/players/${playerId}`, { method: 'DELETE' });
+    if (!resp.ok) throw new Error();
+    // Remove from local player list too so they won't be in the game
+    S.players = S.players.filter(p => p.id !== playerId);
+    saveState();
+    const badge = document.getElementById(`pbadge-${playerId}`);
+    if (badge) { badge.className = 'remote-badge removed'; badge.textContent = 'Removed'; }
+    const row = document.getElementById(`prow-${playerId}`);
+    if (row) row.style.opacity = '0.45';
+    toast(`${playerName} removed from the game.`);
+  } catch (e) {
+    toast('Could not remove player.');
   }
-}
-
-function updateRemoteProgress(submitted, total) {
-  const el = document.getElementById('remote-progress-text');
-  el.textContent = `${submitted} / ${total} gifts submitted`;
-  document.getElementById('remote-progress-box').style.color = submitted === total && total > 0 ? 'var(--green)' : '';
 }
 
 function startFromRemote() {
@@ -1332,12 +1474,11 @@ function resetGame() {
   S.justStolenGiftId = null;
   S.submitIdx = 0;
   S.pendingAction = null;
-  S.roomId = null;
-  S.playerTokens = [];
+  S.gameId = null;
+  S.gameName = '';
   _remoteGifts = [];
-  clearSavedState();
-  renderSetup();
-  showScreen('screen-setup');
+  renderLobby();
+  showScreen('screen-lobby');
 }
 
 // =====================================================================

@@ -11,71 +11,109 @@ const io = new Server(server);
 app.use(express.json());
 app.use(express.static(path.join(__dirname)));
 
-const rooms = new Map();
+const games = new Map();
 
 function randomId(len) {
   return crypto.randomBytes(len).toString('base64url').slice(0, len).toUpperCase();
 }
 
-app.post('/api/rooms', (req, res) => {
-  const { players } = req.body;
+// Create a game
+app.post('/api/games', (req, res) => {
+  const { name, players } = req.body;
   if (!players || players.length < 2) {
     return res.status(400).json({ error: 'Need at least 2 players' });
   }
-  const roomId = randomId(6);
-  const tokenMap = {};
-  players.forEach(p => {
-    tokenMap[randomId(10)] = { playerId: p.id, name: p.name, submitted: false, gift: null };
+  const gameId = randomId(6);
+  games.set(gameId, {
+    id: gameId,
+    name: name || 'White Elephant',
+    players: players.map(p => ({
+      id: p.id,
+      name: p.name,
+      submitted: false,
+      gift: null,
+      active: true,
+    })),
+    phase: 'submit',
+    created: Date.now(),
   });
-  rooms.set(roomId, { tokenMap, created: Date.now() });
-  const tokens = Object.entries(tokenMap).map(([token, p]) => ({
-    token, playerId: p.playerId, name: p.name,
-  }));
-  res.json({ roomId, tokens });
+  res.json({ gameId });
 });
 
-app.get('/api/rooms/:roomId/token/:token', (req, res) => {
-  const room = rooms.get(req.params.roomId);
-  if (!room) return res.status(404).json({ error: 'Room not found' });
-  const td = room.tokenMap[req.params.token];
-  if (!td) return res.status(404).json({ error: 'Invalid token' });
-  res.json({ name: td.name, submitted: td.submitted });
+// Get game details (for join page)
+app.get('/api/games/:id', (req, res) => {
+  const g = games.get(req.params.id);
+  if (!g) return res.status(404).json({ error: 'Game not found' });
+  res.json({
+    id: g.id,
+    name: g.name,
+    phase: g.phase,
+    players: g.players.filter(p => p.active).map(p => ({
+      id: p.id, name: p.name, submitted: p.submitted,
+    })),
+  });
 });
 
-app.post('/api/rooms/:roomId/submit/:token', (req, res) => {
-  const room = rooms.get(req.params.roomId);
-  if (!room) return res.status(404).json({ error: 'Room not found' });
-  const td = room.tokenMap[req.params.token];
-  if (!td) return res.status(404).json({ error: 'Invalid token' });
-  if (td.submitted) return res.status(409).json({ error: 'Already submitted' });
+// Remove a player from the submission phase
+app.delete('/api/games/:id/players/:pid', (req, res) => {
+  const g = games.get(req.params.id);
+  if (!g) return res.status(404).json({ error: 'Game not found' });
+  const p = g.players.find(p => String(p.id) === req.params.pid);
+  if (!p) return res.status(404).json({ error: 'Player not found' });
+
+  p.active = false;
+
+  const active = g.players.filter(p => p.active);
+  const submittedCount = active.filter(p => p.submitted).length;
+  const allDone = active.length > 0 && submittedCount === active.length;
+  if (allDone) g.phase = 'ready';
+
+  io.to(req.params.id).emit('player_updated', {
+    playerId: p.id,
+    removed: true,
+    total: active.length,
+    submitted: submittedCount,
+    allDone,
+    gifts: allDone ? active.map(p => ({ ...p.gift, submitterId: p.id })) : null,
+  });
+
+  res.json({ ok: true });
+});
+
+// Submit a gift
+app.post('/api/games/:id/submit/:pid', (req, res) => {
+  const g = games.get(req.params.id);
+  if (!g) return res.status(404).json({ error: 'Game not found' });
+  const p = g.players.find(p => String(p.id) === req.params.pid && p.active);
+  if (!p) return res.status(404).json({ error: 'Player not found or removed' });
 
   const { title, image, url, boxColor, ribbonColor, bow } = req.body;
   if (!title) return res.status(400).json({ error: 'Title required' });
 
-  td.submitted = true;
-  td.gift = { title, image: image || null, url: url || '', boxColor, ribbonColor, bow };
+  p.submitted = true;
+  p.gift = { title, image: image || null, url: url || '', boxColor, ribbonColor, bow };
 
-  const all = Object.values(room.tokenMap);
-  const submittedCount = all.filter(t => t.submitted).length;
-  const allDone = submittedCount === all.length;
+  const active = g.players.filter(p => p.active);
+  const submittedCount = active.filter(p => p.submitted).length;
+  const allDone = submittedCount === active.length;
+  if (allDone) g.phase = 'ready';
 
-  const payload = { name: td.name, total: all.length, submitted: submittedCount, allDone };
-  if (allDone) {
-    payload.gifts = all.map(t => ({ ...t.gift, submitterId: t.playerId }));
-  }
+  const payload = { name: p.name, total: active.length, submitted: submittedCount, allDone };
+  if (allDone) payload.gifts = active.map(p => ({ ...p.gift, submitterId: p.id }));
 
-  io.to(req.params.roomId).emit('gift_submitted', payload);
+  io.to(req.params.id).emit('gift_submitted', payload);
   res.json({ ok: true });
 });
 
 io.on('connection', socket => {
-  socket.on('join_room', roomId => socket.join(roomId));
+  socket.on('join_game', gameId => socket.join(gameId));
 });
 
+// Clean up games older than 24 hours
 setInterval(() => {
-  const cutoff = Date.now() - 8 * 60 * 60 * 1000;
-  for (const [id, room] of rooms) {
-    if (room.created < cutoff) rooms.delete(id);
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  for (const [id, g] of games) {
+    if (g.created < cutoff) games.delete(id);
   }
 }, 60 * 60 * 1000);
 
