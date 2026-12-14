@@ -305,6 +305,9 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
   <!-- Mode picker -->
   <div id="sub-mode" style="display:none">
     <div class="card" style="margin-top:40px">
+      <div style="margin-bottom:16px">
+        <button class="btn btn-ghost btn-sm" onclick="showScreen('screen-setup')">&#8592; Back</button>
+      </div>
       <h2 style="text-align:center">How will players submit gifts?</h2>
       <p class="text-sm mt8" style="text-align:center">Choose based on whether your team is in the same room or remote.</p>
       <div class="mode-cards">
@@ -331,9 +334,9 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
       <p class="text-sm mt8">Share this link with your team. Everyone opens it and picks their name to submit.</p>
       <div class="divider"></div>
       <div id="remote-join-link-box" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:16px">
-        <div class="text-xs text-muted" style="margin-bottom:6px">Share this link</div>
+        <div class="text-xs text-muted" style="margin-bottom:6px">Share this link with your team</div>
         <div class="row" style="gap:8px">
-          <span id="remote-join-link" style="flex:1;font-size:.8rem;color:var(--blue);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+          <a id="remote-join-link" href="#" target="_blank" style="flex:1;font-size:.8rem;color:var(--blue);font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline"></a>
           <button class="btn btn-ghost btn-sm" onclick="copyJoinLink()">Copy</button>
         </div>
       </div>
@@ -600,6 +603,7 @@ function canKeep() { return !!getActorGift(); }
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  if (id === 'screen-lobby') renderLobby();
 }
 
 function showSub(id) {
@@ -751,25 +755,55 @@ function attachRemoteSocket() {
   });
 }
 
-function reattachRemoteGame() {
+async function reattachRemoteGame() {
   if (!S.gameId) return;
   renderRemoteWaiting();
-  attachRemoteSocket();
-  // Sync current status from server
-  fetch(`/api/games/${S.gameId}`).then(r => r.json()).then(data => {
-    if (!data.players) return;
-    const submitted = data.players.filter(p => p.submitted).length;
-    syncRemoteStatus(submitted, data.players.length);
-    data.players.forEach(p => { if (p.submitted) markPlayerSubmitted(p.id); });
-    if (submitted === data.players.length && data.players.length > 0) {
-      document.getElementById('remote-start-btn').disabled = false;
+  try {
+    const r = await fetch(`/api/games/${S.gameId}`);
+    if (r.ok) {
+      const data = await r.json();
+      attachRemoteSocket();
+      const submitted = data.players.filter(p => p.submitted).length;
+      syncRemoteStatus(submitted, data.players.length);
+      data.players.forEach(p => { if (p.submitted) markPlayerSubmitted(p.id); });
+      if (submitted === data.players.length && data.players.length > 0) {
+        document.getElementById('remote-start-btn').disabled = false;
+      }
+    } else {
+      await recreateGameOnServer();
     }
-  }).catch(() => {});
+  } catch (e) {
+    await recreateGameOnServer();
+  }
+}
+
+async function recreateGameOnServer() {
+  try {
+    const resp = await fetch('/api/games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: S.gameName,
+        players: S.players.map(p => ({ id: p.id, name: p.name })),
+      }),
+    });
+    if (!resp.ok) throw new Error();
+    const { gameId } = await resp.json();
+    S.gameId = gameId;
+    saveState();
+    renderRemoteWaiting();
+    attachRemoteSocket();
+    toast('Link refreshed — share the new link with your team.', 5000);
+  } catch (e) {
+    toast('Could not reach the server. Is the app deployed and running?');
+  }
 }
 
 function renderRemoteWaiting() {
   const joinUrl = `${window.location.origin}/join.html?game=${encodeURIComponent(S.gameId)}`;
-  document.getElementById('remote-join-link').textContent = joinUrl;
+  const linkEl = document.getElementById('remote-join-link');
+  linkEl.textContent = joinUrl;
+  linkEl.href = joinUrl;
   document.getElementById('remote-join-link-box').style.display = 'block';
 
   syncRemoteStatus(0, S.players.length);
