@@ -17,13 +17,13 @@ function randomId(len) {
   return crypto.randomBytes(len).toString('base64url').slice(0, len).toUpperCase();
 }
 
-// Create a game
+// Create a game (client may supply its own stable ID)
 app.post('/api/games', (req, res) => {
-  const { name, players } = req.body;
+  const { id, name, players } = req.body;
   if (!players || players.length < 2) {
     return res.status(400).json({ error: 'Need at least 2 players' });
   }
-  const gameId = randomId(6);
+  const gameId = (id && /^[A-Z0-9_-]{4,12}$/.test(id)) ? id : randomId(6);
   games.set(gameId, {
     id: gameId,
     name: name || 'White Elephant',

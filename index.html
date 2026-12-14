@@ -522,8 +522,8 @@ function renderLobby() {
       </div>
       <span class="lobby-phase ${gs.phase}">${label}</span>
       <div class="row" style="gap:6px;flex-shrink:0">
-        <button class="btn btn-blue btn-sm" onclick="openGame(${JSON.stringify(gs.gameId)})">Open</button>
-        <button class="btn btn-ghost btn-sm" onclick="deleteGame(${JSON.stringify(gs.gameId)})">&#10005;</button>
+        <button class="btn btn-blue btn-sm" onclick="openGame('${gs.gameId}')">Open</button>
+        <button class="btn btn-ghost btn-sm" onclick="deleteGame('${gs.gameId}')">&#10005;</button>
       </div>
     </div>`;
   }).join('');
@@ -701,26 +701,38 @@ function startRemoteMode() {
   createRemoteGame();
 }
 
+function makeGameId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let id = '';
+  for (let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  return id;
+}
+
 async function createRemoteGame() {
+  // Generate the ID client-side so it stays stable across server restarts
+  if (!S.gameId) S.gameId = makeGameId();
+  saveState();
   try {
-    const resp = await fetch('/api/games', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: S.gameName,
-        players: S.players.map(p => ({ id: p.id, name: p.name })),
-      }),
-    });
-    if (!resp.ok) throw new Error('Server error');
-    const { gameId } = await resp.json();
-    S.gameId = gameId;
-    saveState();
+    await pushGameToServer();
     attachRemoteSocket();
     renderRemoteWaiting();
   } catch (e) {
     document.getElementById('remote-progress-text').textContent = 'Could not connect to server.';
     document.getElementById('remote-progress-box').style.color = 'var(--red)';
   }
+}
+
+async function pushGameToServer() {
+  const resp = await fetch('/api/games', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id: S.gameId,
+      name: S.gameName,
+      players: S.players.map(p => ({ id: p.id, name: p.name })),
+    }),
+  });
+  if (!resp.ok) throw new Error('Server error');
 }
 
 function attachRemoteSocket() {
@@ -779,21 +791,10 @@ async function reattachRemoteGame() {
 
 async function recreateGameOnServer() {
   try {
-    const resp = await fetch('/api/games', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: S.gameName,
-        players: S.players.map(p => ({ id: p.id, name: p.name })),
-      }),
-    });
-    if (!resp.ok) throw new Error();
-    const { gameId } = await resp.json();
-    S.gameId = gameId;
-    saveState();
+    await pushGameToServer();
     renderRemoteWaiting();
     attachRemoteSocket();
-    toast('Link refreshed — share the new link with your team.', 5000);
+    toast('Reconnected to server — same link still works.', 4000);
   } catch (e) {
     toast('Could not reach the server. Is the app deployed and running?');
   }
