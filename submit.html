@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Submit Your Gift – White Elephant</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;
+  --text:#e6edf3;--muted:#8b949e;--accent:#f0883e;
+  --green:#3fb950;--blue:#58a6ff;--red:#f85149;--r:10px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px}
+h2{font-size:1.4rem;font-weight:700}h3{font-size:1.1rem;font-weight:600}
+p{line-height:1.5;color:var(--muted)}
+.center{max-width:580px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s}
+.btn:hover{opacity:.85}.btn:active{transform:scale(.97)}
+.btn-green{background:var(--green);color:#000}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-sm{padding:5px 12px;font-size:.8rem}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+input[type=text],input[type=url]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s}
+input:focus{border-color:var(--blue)}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
+.field{margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center}
+.mt8{margin-top:8px}.mt16{margin-top:16px}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.text-sm{font-size:.85rem}.text-xs{font-size:.75rem}.text-muted{color:var(--muted)}
+.text-center{text-align:center}
+.anon-banner{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;text-align:center;font-size:.9rem;color:var(--muted);margin-bottom:20px}
+.fetching-status{padding:12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:.9rem;text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+.preview-box{background:var(--surface2);border:1px solid var(--green);border-radius:8px;padding:12px;display:flex;gap:12px;align-items:center;margin-top:12px}
+.preview-img{width:70px;height:70px;object-fit:contain;border-radius:6px;background:#fff;flex-shrink:0}
+.preview-img.placeholder{display:grid;place-items:center;font-size:2rem;background:var(--border)}
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:border-color .15s}
+.swatch.selected{border-color:#fff}
+.swatch.small{width:22px;height:22px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero{text-align:center;padding:28px 0 20px}
+#loading,#error-view,#form-view,#done-view{display:none}
+#loading.active,#error-view.active,#form-view.active,#done-view.active{display:block}
+</style>
+</head>
+<body>
+<div class="center">
+  <div class="hero">
+    <div style="font-size:2.5rem">&#127873;</div>
+    <h2 style="margin-top:8px">White Elephant Gift Exchange</h2>
+  </div>
+
+  <div id="loading" class="active">
+    <div class="card text-center" style="padding:40px">
+      <div class="spinner" style="width:32px;height:32px;margin:0 auto;border-width:3px"></div>
+      <p class="mt16">Loading...</p>
+    </div>
+  </div>
+
+  <div id="error-view">
+    <div class="card text-center" style="padding:40px">
+      <div style="font-size:3rem">&#10060;</div>
+      <h2 class="mt8" id="error-title">Link Invalid</h2>
+      <p class="mt8" id="error-msg">This submission link is invalid or has expired.</p>
+    </div>
+  </div>
+
+  <div id="form-view">
+    <div class="anon-banner">&#128274; Your submission is anonymous — others can't see what you enter</div>
+    <div class="card">
+      <h2 id="form-title">Submit Your Gift</h2>
+      <p class="text-sm mt8">Find an item on Amazon and paste the product page URL below.</p>
+      <div class="divider"></div>
+      <div class="field">
+        <label>Amazon Product URL *</label>
+        <div class="row">
+          <input type="url" id="amazon-url-input" placeholder="https://www.amazon.com/dp/..." />
+          <button class="btn btn-ghost btn-sm" onclick="fetchProduct()" id="fetch-btn">Fetch</button>
+        </div>
+      </div>
+      <div id="fetch-status" class="fetching-status" style="display:none"></div>
+      <div id="product-preview" style="display:none"></div>
+      <div id="manual-fields" style="display:none">
+        <div class="field">
+          <label>Product Name *</label>
+          <input type="text" id="manual-title" placeholder="Enter product name..." maxlength="100" />
+        </div>
+        <div class="field">
+          <label>Product Image URL (optional)</label>
+          <input type="url" id="manual-image" placeholder="https://..." />
+        </div>
+      </div>
+      <div id="wrapping-options" style="display:none">
+        <div class="divider"></div>
+        <h3 class="text-sm" style="color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Gift Wrapping</h3>
+        <div class="mt8">
+          <label class="text-xs">Box Color</label>
+          <div class="color-swatches" id="box-color-swatches"></div>
+        </div>
+        <div class="mt8">
+          <label class="text-xs">Ribbon Color</label>
+          <div class="color-swatches" id="ribbon-color-swatches"></div>
+        </div>
+        <div class="mt8">
+          <label class="text-xs">Bow</label>
+          <div class="color-swatches" id="bow-swatches"></div>
+        </div>
+      </div>
+      <div class="mt16 row" style="justify-content:space-between">
+        <button class="btn btn-ghost" onclick="skipFetch()">Enter manually</button>
+        <button class="btn btn-green" id="submit-gift-btn" onclick="submitGift()" disabled>Wrap It! &#127873;</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="done-view">
+    <div class="card text-center" style="padding:40px">
+      <div style="font-size:3.5rem">&#127873;</div>
+      <h2 class="mt8">Gift Submitted!</h2>
+      <p class="mt16">Your gift is in the exchange. The host will start the game once everyone has submitted.</p>
+      <p class="mt8 text-xs text-muted">You can close this page.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const BOX_COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#c0932b','#16a085','#e91e63'];
+const RIBBON_COLORS = ['#f1c40f','#ffffff','#ff9ff3','#a8d8ea','#ffd700','#ff6b6b'];
+const BOWS = ['&#127872;','&#10024;','&#127881;','&#11088;','&#127880;'];
+
+let chosenBoxColor = BOX_COLORS[0];
+let chosenRibbonColor = RIBBON_COLORS[0];
+let chosenBow = BOWS[0];
+let fetchedProduct = { title: '', image: null, success: false };
+
+const params = new URLSearchParams(location.search);
+const roomId = params.get('room');
+const token = params.get('token');
+
+function showView(id) {
+  ['loading','error-view','form-view','done-view'].forEach(v => {
+    document.getElementById(v).classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+async function init() {
+  if (!roomId || !token) {
+    document.getElementById('error-msg').textContent = 'Missing room or token in URL.';
+    showView('error-view');
+    return;
+  }
+  try {
+    const resp = await fetch(`/api/rooms/${roomId}/token/${token}`);
+    if (!resp.ok) throw new Error();
+    const data = await resp.json();
+    if (data.submitted) {
+      document.getElementById('error-title').textContent = 'Already Submitted';
+      document.getElementById('error-msg').textContent = `${data.name} has already submitted a gift. You're all set!`;
+      showView('error-view');
+      return;
+    }
+    document.getElementById('form-title').textContent = `Submit Your Gift, ${data.name}`;
+    renderColorPickers();
+    showView('form-view');
+  } catch (e) {
+    document.getElementById('error-msg').textContent = 'This link is invalid or the game has expired.';
+    showView('error-view');
+  }
+}
+
+function renderColorPickers() {
+  document.getElementById('box-color-swatches').innerHTML = BOX_COLORS.map(c =>
+    `<div class="swatch ${c === chosenBoxColor ? 'selected' : ''}" style="background:${c}" onclick="pickColor('box','${c}')"></div>`
+  ).join('');
+  document.getElementById('ribbon-color-swatches').innerHTML = RIBBON_COLORS.map(c =>
+    `<div class="swatch ${c === chosenRibbonColor ? 'selected' : ''}" style="background:${c};border-color:${c === '#ffffff' ? '#888' : 'transparent'}" onclick="pickColor('ribbon','${c}')"></div>`
+  ).join('');
+  document.getElementById('bow-swatches').innerHTML = BOWS.map(b =>
+    `<div class="swatch small ${b === chosenBow ? 'selected' : ''}" style="display:grid;place-items:center;font-size:14px;background:var(--surface2)" onclick="pickBow('${b}')">${b}</div>`
+  ).join('');
+}
+
+function pickColor(type, color) {
+  if (type === 'box') chosenBoxColor = color;
+  else chosenRibbonColor = color;
+  renderColorPickers();
+}
+function pickBow(bow) { chosenBow = bow; renderColorPickers(); }
+
+async function fetchProduct() {
+  const url = document.getElementById('amazon-url-input').value.trim();
+  if (!url) return;
+  const statusEl = document.getElementById('fetch-status');
+  statusEl.style.display = 'flex';
+  statusEl.innerHTML = '<div class="spinner"></div> Fetching product info...';
+  document.getElementById('fetch-btn').disabled = true;
+  document.getElementById('product-preview').style.display = 'none';
+  document.getElementById('manual-fields').style.display = 'none';
+  document.getElementById('submit-gift-btn').disabled = true;
+  try {
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+    const resp = await fetch(proxyUrl, { signal: AbortSignal.timeout(12000) });
+    if (!resp.ok) throw new Error();
+    const data = await resp.json();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(data.contents, 'text/html');
+    const title =
+      doc.querySelector('#productTitle')?.textContent?.trim() ||
+      doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.replace(' - Amazon.com','').trim() || '';
+    const image =
+      doc.querySelector('#landingImage')?.getAttribute('src') ||
+      doc.querySelector('#imgTagWrapperId img')?.getAttribute('src') ||
+      doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || null;
+    if (title) {
+      fetchedProduct = { title, image, success: true };
+      showProductPreview(title, image);
+      statusEl.style.display = 'none';
+      document.getElementById('wrapping-options').style.display = 'block';
+      document.getElementById('submit-gift-btn').disabled = false;
+    } else throw new Error();
+  } catch (e) {
+    statusEl.innerHTML = '&#9888;&#65039; Could not fetch automatically — enter details below';
+    statusEl.style.color = 'var(--accent)';
+    showManualFields();
+  } finally {
+    document.getElementById('fetch-btn').disabled = false;
+  }
+}
+
+function showProductPreview(title, image) {
+  const el = document.getElementById('product-preview');
+  el.style.display = 'block';
+  el.innerHTML = `<div class="preview-box">
+    ${image ? `<img src="${esc(image)}" class="preview-img" onerror="this.style.display='none'">` : `<div class="preview-img placeholder">&#127873;</div>`}
+    <div>
+      <div style="font-weight:600;font-size:.9rem;line-height:1.3">${esc(title)}</div>
+      <div class="text-xs text-muted mt8">Looking good! Customize your wrapping below.</div>
+    </div>
+  </div>`;
+  document.getElementById('wrapping-options').style.display = 'block';
+}
+
+function showManualFields() {
+  document.getElementById('manual-fields').style.display = 'block';
+  document.getElementById('wrapping-options').style.display = 'block';
+  document.getElementById('manual-title').addEventListener('input', checkManualReady);
+  checkManualReady();
+}
+
+function checkManualReady() {
+  const t = document.getElementById('manual-title').value.trim();
+  document.getElementById('submit-gift-btn').disabled = !t;
+}
+
+function skipFetch() {
+  document.getElementById('fetch-status').style.display = 'none';
+  showManualFields();
+}
+
+async function submitGift() {
+  const url = document.getElementById('amazon-url-input').value.trim();
+  let title = fetchedProduct.title;
+  let image = fetchedProduct.image;
+  const manualTitle = document.getElementById('manual-title').value.trim();
+  const manualImage = document.getElementById('manual-image').value.trim();
+  if (manualTitle) title = manualTitle;
+  if (manualImage) image = manualImage;
+  if (!title) return;
+
+  document.getElementById('submit-gift-btn').disabled = true;
+  try {
+    const resp = await fetch(`/api/rooms/${roomId}/submit/${token}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, title, image, boxColor: chosenBoxColor, ribbonColor: chosenRibbonColor, bow: chosenBow }),
+    });
+    if (!resp.ok) throw new Error();
+    showView('done-view');
+  } catch (e) {
+    alert('Submission failed. Please try again.');
+    document.getElementById('submit-gift-btn').disabled = false;
+  }
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>White Elephant Gift Exchange</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;
+  --text:#e6edf3;--muted:#8b949e;--accent:#f0883e;
+  --green:#3fb950;--blue:#58a6ff;--red:#f85149;--gold:#ffd700;
+  --r:10px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+h1{font-size:2rem;font-weight:700}
+h2{font-size:1.4rem;font-weight:600}
+h3{font-size:1.1rem;font-weight:600}
+p{line-height:1.5;color:var(--muted)}
+.screen{display:none;min-height:100vh;padding:24px}
+.screen.active{display:block}
+.center{max-width:900px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;text-decoration:none}
+.btn:hover{opacity:.85}.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#000}
+.btn-green{background:var(--green);color:#000}
+.btn-blue{background:var(--blue);color:#000}
+.btn-red{background:var(--red);color:#fff}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-sm{padding:5px 12px;font-size:.8rem}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+input[type=text],input[type=url]{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:.95rem;outline:none;transition:border-color .2s}
+input:focus{border-color:var(--blue)}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
+.field{margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center}
+.row-wrap{display:flex;flex-wrap:wrap;gap:10px}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:600;background:var(--surface2);border:1px solid var(--border)}
+.tag-green{background:#1a3a1a;color:var(--green);border-color:#2d5a2d}
+.tag-orange{background:#3a2a1a;color:var(--accent);border-color:#5a4a2a}
+.tag-blue{background:#1a2a3a;color:var(--blue);border-color:#2a4a6a}
+.tag-red{background:#3a1a1a;color:var(--red);border-color:#5a2a2a}
+.tag-gold{background:#3a3010;color:var(--gold);border-color:#6a5a20}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.mt8{margin-top:8px}.mt16{margin-top:16px}.mt24{margin-top:24px}
+.ml-auto{margin-left:auto}
+.text-center{text-align:center}
+.text-muted{color:var(--muted)}
+.text-sm{font-size:.85rem}
+.text-xs{font-size:.75rem}
+.flex{display:flex}.flex-col{flex-direction:column}.gap-8{gap:8px}.gap-12{gap:12px}.gap-16{gap:16px}
+.align-center{align-items:center}.justify-between{justify-content:space-between}
+
+/* ---- Setup Screen ---- */
+#screen-setup .hero{text-align:center;padding:40px 0 32px}
+#screen-setup .hero h1{font-size:2.4rem}
+#screen-setup .hero p{font-size:1.1rem;margin-top:8px}
+.player-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:8px;margin-bottom:8px}
+.player-num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#000;font-weight:700;font-size:.8rem;display:grid;place-items:center;flex-shrink:0}
+.add-player-row{display:flex;gap:8px;margin-top:8px}
+.add-player-row input{flex:1}
+
+/* ---- Submit Screen ---- */
+#sub-host,#sub-ready,#sub-form,#sub-done{display:none}
+#sub-host.active,#sub-ready.active,#sub-form.active,#sub-done.active{display:block}
+.sub-progress{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+.sub-pip{width:12px;height:12px;border-radius:50%;background:var(--border);transition:background .3s}
+.sub-pip.done{background:var(--green)}
+.sub-pip.current{background:var(--accent)}
+.anon-banner{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;text-align:center;font-size:.9rem;color:var(--muted);margin-bottom:20px}
+.fetching-status{padding:12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:.9rem;text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px}
+.preview-box{background:var(--surface2);border:1px solid var(--green);border-radius:8px;padding:12px;display:flex;gap:12px;align-items:center;margin-top:12px}
+.preview-img{width:70px;height:70px;object-fit:contain;border-radius:6px;background:#fff;flex-shrink:0}
+.preview-img.placeholder{display:grid;place-items:center;font-size:2rem;background:var(--border)}
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:border-color .15s}
+.swatch.selected{border-color:#fff}
+.swatch.small{width:22px;height:22px}
+
+/* ---- Pre-game Screen ---- */
+#screen-pregame .gifts-preview{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:20px 0}
+
+/* ---- Game Screen ---- */
+#screen-game{padding:16px}
+.game-layout{display:grid;grid-template-columns:1fr 260px;gap:16px;max-width:1100px;margin:0 auto}
+@media(max-width:700px){.game-layout{grid-template-columns:1fr}}
+.turn-bar{max-width:1100px;margin:0 auto 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px}
+.turn-bar h2{font-size:1.1rem}
+.turn-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.gifts-grid{display:flex;flex-wrap:wrap;gap:16px;padding:4px}
+.sidebar-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.sidebar-panel h3{font-size:.95rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+.player-standing{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--surface2);margin-bottom:6px;position:relative}
+.player-standing.active-turn{border:2px solid var(--accent)}
+.player-standing.in-chain{border:2px solid var(--red)}
+.standing-name{font-size:.9rem;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.standing-gift{font-size:.75rem;color:var(--muted);max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order-badge{width:22px;height:22px;border-radius:50%;background:var(--surface);border:1px solid var(--border);font-size:.7rem;font-weight:700;display:grid;place-items:center;flex-shrink:0}
+
+/* ---- Gift Cards ---- */
+.gift-card{position:relative;cursor:pointer;user-select:none;transition:transform .2s}
+.gift-card:hover{transform:translateY(-3px)}
+.gift-card.selectable:hover .gift-visual{box-shadow:0 0 0 3px var(--blue)}
+.gift-card.steal-target:hover .gift-visual{box-shadow:0 0 0 3px var(--accent)}
+.gift-card.not-interactive{cursor:default;opacity:.7}
+.gift-card.not-interactive:hover{transform:none}
+.gift-visual{width:120px;height:120px;border-radius:8px;position:relative;overflow:visible;display:flex;flex-direction:column}
+.gift-body-visual{flex:1;position:relative;border-radius:0 0 8px 8px;overflow:hidden}
+.gift-lid-visual{height:28px;border-radius:8px 8px 0 0;position:relative;overflow:hidden}
+.gift-ribbon-h{position:absolute;height:12px;width:100%;top:50%;transform:translateY(-50%);pointer-events:none;opacity:.85}
+.gift-ribbon-v{position:absolute;width:12px;height:100%;left:50%;transform:translateX(-50%);pointer-events:none;opacity:.85}
+.gift-bow-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:20px;line-height:1;z-index:10}
+.gift-lock-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.gift-info-row{padding:5px 2px 0;width:120px}
+.gift-name{font-size:.72rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:120px}
+.steal-dots{display:flex;gap:3px;margin-top:3px}
+.steal-dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.steal-dot.used{background:var(--accent)}
+.steal-dot.locked{background:var(--red)}
+.holder-name{font-size:.7rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:120px}
+/* Unwrapped gift */
+.gift-unwrapped-visual{width:120px;min-height:120px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;justify-content:center}
+.gift-unwrapped-visual img{width:120px;height:120px;object-fit:contain;background:#fff}
+.gift-unwrapped-visual .no-img{font-size:3rem;text-align:center;padding:20px}
+.my-badge{position:absolute;top:-8px;right:-8px;background:var(--gold);color:#000;font-size:.6rem;font-weight:800;padding:2px 5px;border-radius:4px;text-transform:uppercase}
+
+/* ---- Modal ---- */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:400px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal-box h3{font-size:1.1rem;margin-bottom:8px}
+.modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.modal-gift-preview{display:flex;gap:12px;align-items:center;padding:12px;background:var(--surface2);border-radius:8px;margin:12px 0}
+.modal-gift-preview img{width:60px;height:60px;object-fit:contain;background:#fff;border-radius:6px}
+.modal-gift-preview .no-img-sm{width:60px;height:60px;display:grid;place-items:center;font-size:2rem;background:var(--border);border-radius:6px}
+.reveal-animation{animation:popIn .4s cubic-bezier(.175,.885,.32,1.275)}
+@keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* ---- Results Screen ---- */
+.results-table{width:100%;border-collapse:collapse;margin-top:16px}
+.results-table th,.results-table td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--border)}
+.results-table th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2)}
+.results-table tr:last-child td{border-bottom:none}
+.results-table td img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:4px;vertical-align:middle;margin-right:8px}
+.confetti-row{display:flex;justify-content:center;gap:8px;font-size:1.8rem;margin:16px 0}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Remote submission mode */
+.mode-cards{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
+.mode-card{flex:1;min-width:200px;background:var(--surface2);border:2px solid var(--border);border-radius:var(--r);padding:24px;cursor:pointer;transition:border-color .2s,transform .15s;text-align:center}
+.mode-card:hover{border-color:var(--blue);transform:translateY(-2px)}
+.mode-card .icon{font-size:2.5rem;margin-bottom:12px}
+.remote-player-row{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border-radius:8px;margin-bottom:8px;flex-wrap:wrap}
+.remote-link{flex:1;font-size:.75rem;color:var(--blue);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:monospace;min-width:0}
+.remote-badge{font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:12px;flex-shrink:0}
+.remote-badge.waiting{background:#3a3010;color:var(--gold)}
+.remote-badge.done{background:#1a3a1a;color:var(--green)}
+.sub-progress-box{text-align:center;padding:14px;background:var(--surface2);border-radius:8px;margin-bottom:16px;font-size:.95rem;font-weight:600}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:.9rem;z-index:2000;transform:translateY(80px);opacity:0;transition:all .3s;max-width:320px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ==================== SETUP SCREEN ==================== -->
+<div id="screen-setup" class="screen active">
+<div class="center">
+  <div class="hero">
+    <h1>&#127873; White Elephant</h1>
+    <p>Gift exchange with unwrapping, stealing, and surprises</p>
+  </div>
+
+  <div class="card">
+    <h2>Add Players</h2>
+    <p class="text-sm mt8">Enter everyone who is playing. Order doesn't matter — it'll be randomized.</p>
+    <div class="divider"></div>
+    <div id="player-list"></div>
+    <div class="add-player-row">
+      <input type="text" id="new-player-input" placeholder="Player name..." maxlength="30" />
+      <button class="btn btn-green" onclick="addPlayer()">Add</button>
+    </div>
+    <div class="mt24 row" style="justify-content:space-between;align-items:center">
+      <span class="text-sm text-muted" id="player-count-label">Add at least 2 players to start</span>
+      <button class="btn btn-primary" id="start-btn" onclick="startSubmission()" disabled>Start Game &#8594;</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ==================== SUBMISSION SCREEN ==================== -->
+<div id="screen-submit" class="screen">
+<div class="center" style="max-width:580px">
+
+  <!-- Host view: pass computer to player -->
+  <div id="sub-host">
+    <div class="card text-center" style="margin-top:40px">
+      <div style="font-size:3rem;margin-bottom:12px">&#128274;</div>
+      <h2 id="sub-host-title">Pass the computer to Player Name</h2>
+      <p class="mt8">Ask them to look away while you hand it over, then let them click Ready.</p>
+      <div class="sub-progress mt16" id="sub-progress-dots"></div>
+      <button class="btn btn-primary mt16" onclick="playerClickedReady()" id="ready-btn" style="margin:16px auto 0">I'm Ready &#8594;</button>
+    </div>
+  </div>
+
+  <!-- Player: form shown after they click ready -->
+  <div id="sub-form">
+    <div class="anon-banner">&#128274; Your submission is anonymous — others can't see what you enter</div>
+    <div class="card">
+      <h2>Submit Your Gift</h2>
+      <p class="text-sm mt8">Find an item on Amazon and paste the product page URL below.</p>
+      <div class="divider"></div>
+      <div class="field">
+        <label>Amazon Product URL *</label>
+        <div class="row">
+          <input type="url" id="amazon-url-input" placeholder="https://www.amazon.com/dp/..." />
+          <button class="btn btn-ghost btn-sm" onclick="fetchProduct()" id="fetch-btn">Fetch</button>
+        </div>
+      </div>
+
+      <div id="fetch-status" class="fetching-status" style="display:none"></div>
+      <div id="product-preview" style="display:none"></div>
+
+      <div id="manual-fields" style="display:none">
+        <div class="field">
+          <label>Product Name *</label>
+          <input type="text" id="manual-title" placeholder="Enter product name..." maxlength="100" />
+        </div>
+        <div class="field">
+          <label>Product Image URL (optional)</label>
+          <input type="url" id="manual-image" placeholder="https://..." />
+        </div>
+      </div>
+
+      <div id="wrapping-options" style="display:none">
+        <div class="divider"></div>
+        <h3 class="text-sm" style="color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Gift Wrapping</h3>
+        <div class="mt8">
+          <label class="text-xs">Box Color</label>
+          <div class="color-swatches" id="box-color-swatches"></div>
+        </div>
+        <div class="mt8">
+          <label class="text-xs">Ribbon Color</label>
+          <div class="color-swatches" id="ribbon-color-swatches"></div>
+        </div>
+        <div class="mt8">
+          <label class="text-xs">Bow</label>
+          <div class="color-swatches" id="bow-swatches"></div>
+        </div>
+      </div>
+
+      <div class="mt16 row" style="justify-content:space-between">
+        <button class="btn btn-ghost" onclick="skipFetch()">Enter manually</button>
+        <button class="btn btn-green" id="submit-gift-btn" onclick="submitGift()" disabled>Wrap It! &#127873;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done: pass back to host -->
+  <div id="sub-done" style="display:none">
+    <div class="card text-center" style="margin-top:40px">
+      <div style="font-size:3rem;margin-bottom:12px">&#127873;</div>
+      <h2>Gift Submitted!</h2>
+      <p class="mt8" id="sub-done-msg">Pass the computer back to the host.</p>
+      <button class="btn btn-primary mt16" style="margin:16px auto 0" onclick="nextSubmission()" id="sub-next-btn">Next Player &#8594;</button>
+    </div>
+  </div>
+
+  <!-- Mode picker -->
+  <div id="sub-mode" style="display:none">
+    <div class="card" style="margin-top:40px">
+      <h2 style="text-align:center">How will players submit gifts?</h2>
+      <p class="text-sm mt8" style="text-align:center">Choose based on whether your team is in the same room or remote.</p>
+      <div class="mode-cards">
+        <div class="mode-card" onclick="startRemoteMode()">
+          <div class="icon">&#127760;</div>
+          <h3>Remote Submission</h3>
+          <p class="text-sm mt8">Each player gets a unique link to open on their own device — phone, laptop, anything.</p>
+          <div class="mt16"><span class="btn btn-primary btn-sm">Use This &#8594;</span></div>
+        </div>
+        <div class="mode-card" onclick="startLocalMode()">
+          <div class="icon">&#128187;</div>
+          <h3>Pass the Computer</h3>
+          <p class="text-sm mt8">Everyone submits on this machine, taking turns.</p>
+          <div class="mt16"><span class="btn btn-ghost btn-sm">Use This &#8594;</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remote waiting room -->
+  <div id="sub-remote" style="display:none">
+    <div class="card" style="margin-top:20px">
+      <h2>Remote Gift Submission</h2>
+      <p class="text-sm mt8">Share each player's unique link. The game starts once everyone has submitted.</p>
+      <div class="divider"></div>
+      <div class="sub-progress-box" id="remote-progress-box">
+        <span id="remote-progress-text">Setting up room...</span>
+      </div>
+      <div id="remote-player-list"></div>
+      <div class="mt16 row" style="justify-content:flex-end;gap:8px">
+        <button class="btn btn-ghost" onclick="showSub('sub-mode')">&#8592; Back</button>
+        <button class="btn btn-primary" id="remote-start-btn" onclick="startFromRemote()" disabled>Start Game &#8594;</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ==================== PRE-GAME SCREEN ==================== -->
+<div id="screen-pregame" class="screen">
+<div class="center">
+  <div style="text-align:center;padding:32px 0 20px">
+    <h1>All Gifts Are In!</h1>
+    <p class="mt8">&#128540; Nobody knows what's inside</p>
+  </div>
+  <div class="gifts-preview" id="pregame-gifts"></div>
+  <div class="text-center mt24">
+    <button class="btn btn-primary" style="font-size:1rem;padding:12px 32px" onclick="startGameplay()">Start the Exchange &#127881;</button>
+  </div>
+</div>
+</div>
+
+<!-- ==================== GAME SCREEN ==================== -->
+<div id="screen-game" class="screen">
+
+  <div class="turn-bar" id="turn-bar">
+    <div class="row justify-between align-center">
+      <div>
+        <span id="turn-player-name" style="font-size:1.1rem;font-weight:700"></span>
+        <span class="ml8 text-sm text-muted" id="turn-description"></span>
+      </div>
+      <div id="round-label" class="tag"></div>
+    </div>
+    <div class="turn-actions" id="turn-actions"></div>
+    <div id="chain-notice" style="display:none;margin-top:8px" class="tag tag-red">&#128683; Your gift was stolen — you must unwrap or steal (you can't take back the same gift)</div>
+  </div>
+
+  <div class="game-layout">
+    <div>
+      <h3 style="margin-bottom:12px;color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.05em">Gifts</h3>
+      <div class="gifts-grid" id="gifts-grid"></div>
+    </div>
+    <div>
+      <div class="sidebar-panel">
+        <h3>Turn Order</h3>
+        <div id="player-standings"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ==================== RESULTS SCREEN ==================== -->
+<div id="screen-results" class="screen">
+<div class="center">
+  <div style="text-align:center;padding:32px 0 20px">
+    <h1>&#127881; Game Over!</h1>
+    <div class="confetti-row">&#127873;&#127881;&#10024;&#127873;&#127881;&#10024;&#127873;</div>
+  </div>
+  <div class="card">
+    <h2>Final Assignments</h2>
+    <p class="text-sm mt8">Who's sending what to whom</p>
+    <table class="results-table" id="results-table">
+      <thead><tr><th>Gift</th><th>Submitted by</th><th>Going to</th></tr></thead>
+      <tbody id="results-body"></tbody>
+    </table>
+  </div>
+  <div class="text-center mt24">
+    <button class="btn btn-ghost" onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+</div>
+
+<!-- ==================== MODAL ==================== -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal-box" id="modal-box">
+    <h3 id="modal-title"></h3>
+    <p id="modal-desc" class="text-sm mt8" style="color:var(--muted)"></p>
+    <div id="modal-gift-area"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// =====================================================================
+// STATE
+// =====================================================================
+const S = {
+  phase: 'setup',
+  players: [],
+  gifts: [],
+  turnOrder: [],
+  currentTurnIdx: 0,
+  chainPlayerId: null,
+  justStolenGiftId: null,
+  submitIdx: 0,
+  pendingAction: null, // 'unwrap'|'steal'|null
+  roomId: null,
+  playerTokens: [],
+};
+
+const BOX_COLORS = ['#c0392b','#2980b9','#27ae60','#8e44ad','#d35400','#c0932b','#16a085','#e91e63'];
+const RIBBON_COLORS = ['#f1c40f','#ffffff','#ff9ff3','#a8d8ea','#ffd700','#ff6b6b'];
+const BOWS = ['&#127872;','&#10024;','&#127881;','&#11088;','&#127880;'];
+
+let _id = 0;
+const uid = () => ++_id;
+
+// =====================================================================
+// UTILITIES
+// =====================================================================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getPlayer(id) { return S.players.find(p => p.id === id); }
+function getGift(id) { return S.gifts.find(g => g.id === id); }
+
+function getCurrentActor() {
+  if (S.chainPlayerId) return getPlayer(S.chainPlayerId);
+  if (S.turnOrder.length === 0) return null;
+  return getPlayer(S.turnOrder[S.currentTurnIdx]);
+}
+
+function getActorGift() {
+  const a = getCurrentActor();
+  if (!a || !a.giftId) return null;
+  return getGift(a.giftId);
+}
+
+function getWrappedGifts() { return S.gifts.filter(g => g.isWrapped); }
+
+function getStealableGifts() {
+  const a = getCurrentActor();
+  if (!a) return [];
+  return S.gifts.filter(g =>
+    !g.isWrapped &&
+    g.steals < 3 &&
+    g.holderId !== a.id &&
+    g.id !== S.justStolenGiftId
+  );
+}
+
+function canUnwrap() { return getWrappedGifts().length > 0; }
+function canSteal() { return getStealableGifts().length > 0; }
+function canKeep() { return !!getActorGift(); }
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showSub(id) {
+  ['sub-host','sub-form','sub-done','sub-mode','sub-remote'].forEach(s => {
+    const el = document.getElementById(s);
+    if (el) { el.classList.remove('active'); el.style.display = 'none'; }
+  });
+  const el = document.getElementById(id);
+  if (el) { el.classList.add('active'); el.style.display = 'block'; }
+}
+
+let toastTimer;
+function toast(msg, dur = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// =====================================================================
+// SETUP SCREEN
+// =====================================================================
+function renderSetup() {
+  const list = document.getElementById('player-list');
+  list.innerHTML = S.players.map((p, i) => `
+    <div class="player-row">
+      <div class="player-num">${i + 1}</div>
+      <span style="flex:1;margin-left:10px;font-weight:600">${esc(p.name)}</span>
+      <button class="btn btn-ghost btn-sm" onclick="removePlayer(${p.id})">&#10005;</button>
+    </div>
+  `).join('');
+
+  const count = S.players.length;
+  document.getElementById('player-count-label').textContent =
+    count < 2 ? `Add at least 2 players to start` : `${count} player${count !== 1 ? 's' : ''} added`;
+  document.getElementById('start-btn').disabled = count < 2;
+}
+
+function addPlayer() {
+  const input = document.getElementById('new-player-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (S.players.find(p => p.name.toLowerCase() === name.toLowerCase())) {
+    toast('That name is already in the list.');
+    return;
+  }
+  S.players.push({ id: uid(), name, giftId: null });
+  input.value = '';
+  renderSetup();
+  input.focus();
+}
+
+function removePlayer(id) {
+  S.players = S.players.filter(p => p.id !== id);
+  renderSetup();
+}
+
+document.getElementById('new-player-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addPlayer();
+});
+
+renderSetup();
+
+// =====================================================================
+// SUBMISSION PHASE
+// =====================================================================
+let fetchedProduct = { title: '', image: null, success: false };
+let chosenBoxColor = BOX_COLORS[0];
+let chosenRibbonColor = RIBBON_COLORS[0];
+let chosenBow = BOWS[0];
+
+function startSubmission() {
+  if (S.players.length < 2) return;
+  S.phase = 'submit';
+  S.submitIdx = 0;
+  showScreen('screen-submit');
+  showSub('sub-mode');
+}
+
+function startLocalMode() {
+  renderSubmitHost();
+}
+
+let _remoteSocket = null;
+let _remoteGifts = [];
+
+function startRemoteMode() {
+  showSub('sub-remote');
+  document.getElementById('remote-player-list').innerHTML = '';
+  document.getElementById('remote-progress-text').textContent = 'Setting up room...';
+  document.getElementById('remote-start-btn').disabled = true;
+  _remoteGifts = [];
+  createRemoteRoom();
+}
+
+async function createRemoteRoom() {
+  try {
+    const resp = await fetch('/api/rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ players: S.players.map(p => ({ id: p.id, name: p.name })) }),
+    });
+    if (!resp.ok) throw new Error('Server error');
+    const { roomId, tokens } = await resp.json();
+
+    S.roomId = roomId;
+    S.playerTokens = tokens;
+
+    if (!_remoteSocket) _remoteSocket = io();
+    _remoteSocket.emit('join_room', roomId);
+    _remoteSocket.off('gift_submitted');
+    _remoteSocket.on('gift_submitted', data => {
+      onRemoteGiftSubmitted(data);
+      if (data.allDone && data.gifts) _remoteGifts = data.gifts;
+    });
+
+    updateRemoteProgress(0, tokens.length);
+    renderRemoteLinks(tokens, roomId);
+  } catch (e) {
+    document.getElementById('remote-progress-text').textContent = 'Could not create room. Is the server running?';
+    document.getElementById('remote-progress-box').style.color = 'var(--red)';
+  }
+}
+
+function renderRemoteLinks(tokens, roomId) {
+  const base = window.location.origin;
+  document.getElementById('remote-player-list').innerHTML = tokens.map(t => {
+    const url = `${base}/submit.html?room=${encodeURIComponent(roomId)}&token=${encodeURIComponent(t.token)}`;
+    return `<div class="remote-player-row" id="prow-${t.token}">
+      <span style="font-weight:600;min-width:90px;flex-shrink:0">${esc(t.name)}</span>
+      <span class="remote-link" title="${esc(url)}">${esc(url)}</span>
+      <button class="btn btn-ghost btn-sm" onclick="copyLink(${JSON.stringify(url)})">Copy</button>
+      <span class="remote-badge waiting" id="pbadge-${t.token}">Waiting</span>
+    </div>`;
+  }).join('');
+}
+
+function copyLink(url) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast('Link copied!')).catch(() => fallbackCopy(url));
+  } else {
+    fallbackCopy(url);
+  }
+}
+
+function fallbackCopy(url) {
+  const ta = document.createElement('textarea');
+  ta.value = url;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  toast('Link copied!');
+}
+
+function onRemoteGiftSubmitted(data) {
+  const token = S.playerTokens.find(t => t.name === data.name);
+  if (token) {
+    const badge = document.getElementById(`pbadge-${token.token}`);
+    if (badge) { badge.className = 'remote-badge done'; badge.textContent = '✓ Submitted'; }
+  }
+  updateRemoteProgress(data.submitted, data.total);
+  if (data.allDone) {
+    document.getElementById('remote-start-btn').disabled = false;
+    toast('All gifts are in! Click Start Game to begin.', 5000);
+  }
+}
+
+function updateRemoteProgress(submitted, total) {
+  const el = document.getElementById('remote-progress-text');
+  el.textContent = `${submitted} / ${total} gifts submitted`;
+  document.getElementById('remote-progress-box').style.color = submitted === total && total > 0 ? 'var(--green)' : '';
+}
+
+function startFromRemote() {
+  _remoteGifts.forEach(g => {
+    S.gifts.push({
+      id: uid(),
+      url: g.url || '',
+      title: g.title,
+      image: g.image || null,
+      boxColor: g.boxColor,
+      ribbonColor: g.ribbonColor,
+      bow: g.bow,
+      submitterId: g.submitterId,
+      holderId: null,
+      steals: 0,
+      isWrapped: true,
+    });
+  });
+  showPregame();
+}
+
+function renderSubmitHost() {
+  const p = S.players[S.submitIdx];
+  document.getElementById('sub-host-title').textContent =
+    `Pass the computer to ${p.name}`;
+
+  const dots = document.getElementById('sub-progress-dots');
+  dots.innerHTML = S.players.map((_, i) =>
+    `<div class="sub-pip ${i < S.submitIdx ? 'done' : i === S.submitIdx ? 'current' : ''}"></div>`
+  ).join('');
+
+  showSub('sub-host');
+}
+
+function playerClickedReady() {
+  resetSubmitForm();
+  showSub('sub-form');
+}
+
+function resetSubmitForm() {
+  fetchedProduct = { title: '', image: null, success: false };
+  document.getElementById('amazon-url-input').value = '';
+  document.getElementById('fetch-status').style.display = 'none';
+  document.getElementById('product-preview').style.display = 'none';
+  document.getElementById('manual-fields').style.display = 'none';
+  document.getElementById('wrapping-options').style.display = 'none';
+  document.getElementById('submit-gift-btn').disabled = true;
+  document.getElementById('manual-title').value = '';
+  document.getElementById('manual-image').value = '';
+
+  // Pick default colors for this gift slot
+  const idx = S.gifts.length;
+  chosenBoxColor = BOX_COLORS[idx % BOX_COLORS.length];
+  chosenRibbonColor = RIBBON_COLORS[idx % RIBBON_COLORS.length];
+  chosenBow = BOWS[idx % BOWS.length];
+
+  renderColorPickers();
+}
+
+function renderColorPickers() {
+  const box = document.getElementById('box-color-swatches');
+  box.innerHTML = BOX_COLORS.map(c =>
+    `<div class="swatch ${c === chosenBoxColor ? 'selected' : ''}"
+      style="background:${c}" onclick="pickColor('box','${c}')"></div>`
+  ).join('');
+
+  const rib = document.getElementById('ribbon-color-swatches');
+  rib.innerHTML = RIBBON_COLORS.map(c =>
+    `<div class="swatch ${c === chosenRibbonColor ? 'selected' : ''}"
+      style="background:${c};border-color:${c === '#ffffff' ? '#888' : 'transparent'}"
+      onclick="pickColor('ribbon','${c}')"></div>`
+  ).join('');
+
+  const bow = document.getElementById('bow-swatches');
+  bow.innerHTML = BOWS.map((b, i) =>
+    `<div class="swatch small ${b === chosenBow ? 'selected' : ''}"
+      style="display:grid;place-items:center;font-size:14px;background:var(--surface2)"
+      onclick="pickBow('${b}')">${b}</div>`
+  ).join('');
+}
+
+function pickColor(type, color) {
+  if (type === 'box') chosenBoxColor = color;
+  else chosenRibbonColor = color;
+  renderColorPickers();
+}
+function pickBow(bow) { chosenBow = bow; renderColorPickers(); }
+
+async function fetchProduct() {
+  const url = document.getElementById('amazon-url-input').value.trim();
+  if (!url) { toast('Paste an Amazon URL first.'); return; }
+
+  const statusEl = document.getElementById('fetch-status');
+  statusEl.style.display = 'flex';
+  statusEl.innerHTML = '<div class="spinner"></div> Fetching product info...';
+  document.getElementById('fetch-btn').disabled = true;
+  document.getElementById('product-preview').style.display = 'none';
+  document.getElementById('manual-fields').style.display = 'none';
+  document.getElementById('submit-gift-btn').disabled = true;
+
+  try {
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+    const resp = await fetch(proxyUrl, { signal: AbortSignal.timeout(12000) });
+    if (!resp.ok) throw new Error('Proxy error');
+    const data = await resp.json();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(data.contents, 'text/html');
+
+    const title =
+      doc.querySelector('#productTitle')?.textContent?.trim() ||
+      doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.replace(' - Amazon.com','').trim() ||
+      '';
+
+    const image =
+      doc.querySelector('#landingImage')?.getAttribute('src') ||
+      doc.querySelector('#imgTagWrapperId img')?.getAttribute('src') ||
+      doc.querySelector('#main-image-container img')?.getAttribute('src') ||
+      doc.querySelector('meta[property="og:image"]')?.getAttribute('content') ||
+      null;
+
+    if (title) {
+      fetchedProduct = { title, image, success: true };
+      showProductPreview(title, image);
+      statusEl.style.display = 'none';
+      document.getElementById('wrapping-options').style.display = 'block';
+      document.getElementById('submit-gift-btn').disabled = false;
+    } else {
+      throw new Error('Could not parse product');
+    }
+  } catch (e) {
+    statusEl.innerHTML = '&#9888;&#65039; Could not fetch automatically — enter details below';
+    statusEl.style.color = 'var(--accent)';
+    showManualFields();
+  } finally {
+    document.getElementById('fetch-btn').disabled = false;
+  }
+}
+
+function showProductPreview(title, image) {
+  const el = document.getElementById('product-preview');
+  el.style.display = 'block';
+  el.innerHTML = `
+    <div class="preview-box">
+      ${image
+        ? `<img src="${esc(image)}" class="preview-img" onerror="this.style.display='none'">`
+        : `<div class="preview-img placeholder">&#127873;</div>`}
+      <div>
+        <div style="font-weight:600;font-size:.9rem;line-height:1.3">${esc(title)}</div>
+        <div class="text-xs text-muted mt8">Looking good! Customize your wrapping below.</div>
+      </div>
+    </div>`;
+  document.getElementById('wrapping-options').style.display = 'block';
+}
+
+function showManualFields() {
+  document.getElementById('manual-fields').style.display = 'block';
+  document.getElementById('wrapping-options').style.display = 'block';
+  document.getElementById('manual-title').addEventListener('input', checkManualReady);
+  checkManualReady();
+}
+
+function checkManualReady() {
+  const t = document.getElementById('manual-title').value.trim();
+  document.getElementById('submit-gift-btn').disabled = !t;
+}
+
+function skipFetch() {
+  document.getElementById('fetch-status').style.display = 'none';
+  showManualFields();
+}
+
+function submitGift() {
+  const url = document.getElementById('amazon-url-input').value.trim();
+  let title = fetchedProduct.title;
+  let image = fetchedProduct.image;
+  const manualTitle = document.getElementById('manual-title').value.trim();
+  const manualImage = document.getElementById('manual-image').value.trim();
+
+  if (manualTitle) title = manualTitle;
+  if (manualImage) image = manualImage;
+  if (!title) { toast('Enter a product name.'); return; }
+
+  const gift = {
+    id: uid(),
+    url,
+    title,
+    image: image || null,
+    boxColor: chosenBoxColor,
+    ribbonColor: chosenRibbonColor,
+    bow: chosenBow,
+    submitterId: S.players[S.submitIdx].id,
+    holderId: null,
+    steals: 0,
+    isWrapped: true,
+  };
+
+  S.gifts.push(gift);
+
+  const isLast = S.submitIdx >= S.players.length - 1;
+  document.getElementById('sub-done-msg').textContent =
+    isLast ? 'All gifts are in! Pass back to the host.' : 'Pass the computer back to the host.';
+  document.getElementById('sub-next-btn').textContent =
+    isLast ? 'View All Gifts &#8594;' : 'Next Player &#8594;';
+  showSub('sub-done');
+}
+
+function nextSubmission() {
+  S.submitIdx++;
+  if (S.submitIdx >= S.players.length) {
+    showPregame();
+  } else {
+    renderSubmitHost();
+  }
+}
+
+// =====================================================================
+// PRE-GAME
+// =====================================================================
+function showPregame() {
+  showScreen('screen-pregame');
+  const el = document.getElementById('pregame-gifts');
+  el.innerHTML = S.gifts.map(g => renderWrappedGiftHTML(g)).join('');
+}
+
+function renderWrappedGiftHTML(g) {
+  return `
+    <div style="text-align:center">
+      ${giftBoxHTML(g, 130)}
+      <div style="margin-top:8px;font-size:.75rem;color:var(--muted)">Gift ${S.gifts.indexOf(g)+1}</div>
+    </div>`;
+}
+
+function giftBoxHTML(g, size = 120) {
+  const lid = Math.round(size * 0.23);
+  return `
+    <div style="position:relative;display:inline-block;width:${size}px">
+      <div style="font-size:${size*0.17}px;text-align:center;position:relative;top:4px;z-index:5">${g.bow}</div>
+      <div style="width:${size}px;height:${lid}px;background:${g.boxColor};border-radius:5px 5px 0 0;filter:brightness(1.25);position:relative;overflow:hidden">
+        <div style="position:absolute;width:${size*0.12}px;height:100%;left:50%;transform:translateX(-50%);background:${g.ribbonColor};opacity:.85"></div>
+      </div>
+      <div style="width:${size-6}px;height:${size-lid}px;background:${g.boxColor};border-radius:0 0 5px 5px;position:relative;overflow:hidden;margin:0 auto">
+        <div style="position:absolute;width:${(size-6)*0.12}px;height:100%;left:50%;transform:translateX(-50%);background:${g.ribbonColor};opacity:.85"></div>
+        <div style="position:absolute;height:${(size-lid)*0.14}px;width:100%;top:50%;transform:translateY(-50%);background:${g.ribbonColor};opacity:.85"></div>
+      </div>
+    </div>`;
+}
+
+// =====================================================================
+// GAME START
+// =====================================================================
+function startGameplay() {
+  S.turnOrder = shuffle(S.players.map(p => p.id));
+  S.currentTurnIdx = 0;
+  S.chainPlayerId = null;
+  S.justStolenGiftId = null;
+  S.pendingAction = null;
+  showScreen('screen-game');
+  renderAll();
+}
+
+// =====================================================================
+// GAME ACTIONS
+// =====================================================================
+function doUnwrap(giftId) {
+  const gift = getGift(giftId);
+  const actor = getCurrentActor();
+  if (!gift || !gift.isWrapped || !actor) return;
+
+  gift.isWrapped = false;
+  gift.holderId = actor.id;
+  actor.giftId = giftId;
+
+  S.chainPlayerId = null;
+  S.justStolenGiftId = null;
+  S.pendingAction = null;
+  advanceTurn();
+  renderAll();
+  toast(`${actor.name} unwrapped a gift!`);
+}
+
+function doSteal(giftId) {
+  const gift = getGift(giftId);
+  const thief = getCurrentActor();
+  if (!gift || gift.isWrapped || gift.steals >= 3 || !thief) return;
+  if (gift.holderId === thief.id) return;
+  if (gift.id === S.justStolenGiftId) return;
+
+  const victim = getPlayer(gift.holderId);
+  const thiefOldGiftId = thief.giftId;
+
+  gift.steals++;
+  gift.holderId = thief.id;
+  thief.giftId = giftId;
+
+  if (victim) {
+    victim.giftId = thiefOldGiftId;
+    if (thiefOldGiftId) {
+      const oldGift = getGift(thiefOldGiftId);
+      if (oldGift) oldGift.holderId = victim.id;
+    }
+    S.chainPlayerId = victim.id;
+    S.justStolenGiftId = giftId;
+  } else {
+    S.chainPlayerId = null;
+    S.justStolenGiftId = null;
+  }
+
+  S.pendingAction = null;
+  checkEndConditions();
+  renderAll();
+  toast(`${thief.name} stole from ${victim ? victim.name : 'unknown'}! ${gift.steals >= 3 ? '🔒 Gift is now locked!' : ''}`);
+}
+
+function doKeep() {
+  endGame();
+}
+
+function advanceTurn() {
+  S.chainPlayerId = null;
+  S.justStolenGiftId = null;
+  S.currentTurnIdx = (S.currentTurnIdx + 1) % S.turnOrder.length;
+}
+
+function checkEndConditions() {
+  const allLocked = S.gifts.every(g => g.steals >= 3);
+  const allUnwrapped = S.gifts.every(g => !g.isWrapped);
+  if (allLocked && allUnwrapped) { endGame(); return; }
+
+  if (S.chainPlayerId) {
+    if (!canUnwrap() && !canSteal()) {
+      S.chainPlayerId = null;
+      S.justStolenGiftId = null;
+      advanceTurn();
+    }
+  }
+}
+
+function endGame() {
+  S.phase = 'done';
+  showScreen('screen-results');
+  renderResults();
+}
+
+// =====================================================================
+// GIFT CLICK HANDLER
+// =====================================================================
+function onGiftClick(giftId) {
+  const gift = getGift(giftId);
+  const actor = getCurrentActor();
+  if (!actor) return;
+
+  if (S.pendingAction === 'unwrap' && gift.isWrapped) {
+    confirmUnwrap(gift, actor);
+  } else if (S.pendingAction === 'steal' && !gift.isWrapped && gift.steals < 3 && gift.holderId !== actor.id && gift.id !== S.justStolenGiftId) {
+    confirmSteal(gift, actor);
+  } else if (!S.pendingAction) {
+    if (gift.isWrapped && canUnwrap()) {
+      confirmUnwrap(gift, actor);
+    } else if (!gift.isWrapped && gift.steals < 3 && gift.holderId !== actor.id && gift.id !== S.justStolenGiftId) {
+      confirmSteal(gift, actor);
+    }
+  }
+}
+
+function confirmUnwrap(gift, actor) {
+  openModal(
+    `Unwrap a gift`,
+    `${actor.name}, are you sure you want to unwrap this mystery gift?`,
+    giftModalPreviewHTML(gift, true),
+    [
+      { label: 'Unwrap! &#127873;', cls: 'btn-green', fn: () => { closeModal(); doUnwrap(gift.id); } },
+      { label: 'Cancel', cls: 'btn-ghost', fn: closeModal },
+    ]
+  );
+}
+
+function confirmSteal(gift, actor) {
+  const victim = getPlayer(gift.holderId);
+  openModal(
+    `Steal from ${victim ? victim.name : 'someone'}?`,
+    `${actor.name}, you want to take this gift from ${victim ? victim.name : 'them'}. It's been stolen ${gift.steals}/3 times.`,
+    giftModalPreviewHTML(gift, false),
+    [
+      { label: 'Steal it! &#128400;', cls: 'btn-primary', fn: () => { closeModal(); doSteal(gift.id); } },
+      { label: 'Cancel', cls: 'btn-ghost', fn: closeModal },
+    ]
+  );
+}
+
+function giftModalPreviewHTML(gift, isWrapped) {
+  if (isWrapped) {
+    return `<div class="modal-gift-preview"><div class="no-img-sm">&#127873;</div>
+      <div><div style="font-weight:600">Mystery Gift</div>
+      <div class="text-xs text-muted mt8">Unknown contents</div></div></div>`;
+  }
+  return `<div class="modal-gift-preview reveal-animation">
+    ${gift.image
+      ? `<img src="${esc(gift.image)}" onerror="this.outerHTML='<div class=no-img-sm>&#127873;</div>'">`
+      : `<div class="no-img-sm">&#127873;</div>`}
+    <div>
+      <div style="font-weight:600;font-size:.9rem;line-height:1.3">${esc(gift.title)}</div>
+      <div class="text-xs text-muted mt8">Currently held by ${getPlayer(gift.holderId)?.name || '?'}</div>
+    </div>
+  </div>`;
+}
+
+// =====================================================================
+// MODAL
+// =====================================================================
+function openModal(title, desc, bodyHTML, buttons) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-desc').textContent = desc;
+  document.getElementById('modal-gift-area').innerHTML = bodyHTML;
+  document.getElementById('modal-actions').innerHTML = buttons.map((b, i) =>
+    `<button class="btn ${b.cls}" id="modal-btn-${i}">${b.label}</button>`
+  ).join('');
+  buttons.forEach((b, i) => {
+    document.getElementById(`modal-btn-${i}`).addEventListener('click', b.fn);
+  });
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal')) return;
+  document.getElementById('modal').classList.remove('open');
+}
+
+// =====================================================================
+// RENDER
+// =====================================================================
+function renderAll() {
+  renderTurnBar();
+  renderGiftsGrid();
+  renderStandings();
+}
+
+function renderTurnBar() {
+  const actor = getCurrentActor();
+  if (!actor) return;
+
+  const isChain = !!S.chainPlayerId;
+  document.getElementById('turn-player-name').textContent = `${actor.name}'s Turn`;
+  document.getElementById('chain-notice').style.display = isChain ? 'block' : 'none';
+
+  const wrapped = getWrappedGifts().length;
+  const stealable = getStealableGifts().length;
+
+  let desc = '';
+  if (isChain) desc = '';
+  else {
+    const round = Math.floor(S.currentTurnIdx / S.turnOrder.length) + 1;
+    desc = '';
+  }
+  document.getElementById('turn-description').textContent = desc;
+
+  const roundLabel = document.getElementById('round-label');
+  const remaining = S.gifts.filter(g => g.steals < 3 && !g.isWrapped).length + wrapped;
+  roundLabel.textContent = `${wrapped} wrapped · ${stealable} stealable`;
+  roundLabel.className = 'tag ' + (wrapped > 0 ? 'tag-green' : 'tag-orange');
+
+  // Action buttons
+  const actionsEl = document.getElementById('turn-actions');
+  actionsEl.innerHTML = '';
+
+  if (canUnwrap()) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-green';
+    b.innerHTML = '&#128229; Unwrap a Gift';
+    b.onclick = () => { S.pendingAction = 'unwrap'; renderAll(); };
+    if (S.pendingAction === 'unwrap') { b.style.outline = '2px solid #fff'; }
+    actionsEl.appendChild(b);
+  }
+
+  if (canSteal()) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-primary';
+    b.innerHTML = '&#128400; Steal a Gift';
+    b.onclick = () => { S.pendingAction = 'steal'; renderAll(); };
+    if (S.pendingAction === 'steal') { b.style.outline = '2px solid #fff'; }
+    actionsEl.appendChild(b);
+  }
+
+  if (canKeep()) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-blue';
+    b.innerHTML = '&#128274; Keep My Gift &amp; End Game';
+    b.onclick = () => openModal(
+      'End the game?',
+      `${actor.name} wants to keep their gift and end the exchange for everyone.`,
+      '',
+      [
+        { label: 'Yes, end game', cls: 'btn-blue', fn: () => { closeModal(); doKeep(); } },
+        { label: 'Cancel', cls: 'btn-ghost', fn: closeModal },
+      ]
+    );
+    actionsEl.appendChild(b);
+  }
+
+  if (!canUnwrap() && !canSteal() && !canKeep()) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-ghost';
+    b.innerHTML = 'Skip Turn';
+    b.onclick = () => { advanceTurn(); renderAll(); };
+    actionsEl.appendChild(b);
+  }
+
+  if (S.pendingAction) {
+    const cancel = document.createElement('button');
+    cancel.className = 'btn btn-ghost';
+    cancel.textContent = 'Cancel';
+    cancel.onclick = () => { S.pendingAction = null; renderAll(); };
+    actionsEl.appendChild(cancel);
+
+    const hint = document.createElement('span');
+    hint.className = 'text-sm text-muted';
+    hint.style.padding = '8px 0';
+    hint.textContent = S.pendingAction === 'unwrap'
+      ? '← Click a wrapped gift to unwrap it'
+      : '← Click an unwrapped gift to steal it';
+    actionsEl.appendChild(hint);
+  }
+}
+
+function renderGiftsGrid() {
+  const grid = document.getElementById('gifts-grid');
+  const actor = getCurrentActor();
+  grid.innerHTML = S.gifts.map(g => renderGiftCard(g, actor)).join('');
+}
+
+function renderGiftCard(g, actor) {
+  const isLocked = g.steals >= 3;
+  const isWrapped = g.isWrapped;
+  const isMine = actor && g.holderId === actor.id;
+  const isJustStolen = g.id === S.justStolenGiftId;
+
+  let interactive = false;
+  let interactClass = 'not-interactive';
+
+  if (actor) {
+    if (S.pendingAction === 'unwrap' && isWrapped) {
+      interactive = true; interactClass = 'selectable';
+    } else if (S.pendingAction === 'steal' && !isWrapped && !isLocked && !isMine && !isJustStolen) {
+      interactive = true; interactClass = 'steal-target';
+    } else if (!S.pendingAction) {
+      if (isWrapped && canUnwrap()) { interactive = true; interactClass = 'selectable'; }
+      else if (!isWrapped && !isLocked && !isMine && !isJustStolen && canSteal()) { interactive = true; interactClass = 'steal-target'; }
+    }
+  }
+
+  const stealsHTML = `<div class="steal-dots">${[0,1,2].map(i =>
+    `<div class="steal-dot ${i < g.steals ? (isLocked ? 'locked' : 'used') : ''}"></div>`
+  ).join('')}</div>`;
+
+  const holder = getPlayer(g.holderId);
+  const giftsVisual = isWrapped
+    ? giftBoxHTML(g, 110)
+    : `<div class="gift-unwrapped-visual">
+        ${g.image
+          ? `<img src="${esc(g.image)}" alt="${esc(g.title)}" onerror="this.outerHTML='<div class=no-img>&#127873;</div>'">`
+          : `<div class="no-img">&#127873;</div>`}
+      </div>`;
+
+  return `<div class="gift-card ${interactClass}" onclick="${interactive ? `onGiftClick(${g.id})` : ''}">
+    ${isMine ? '<div class="my-badge">MINE</div>' : ''}
+    ${giftsVisual}
+    ${isLocked ? `<div style="position:absolute;top:0;right:0;background:var(--red);color:#fff;font-size:.6rem;padding:2px 5px;border-radius:0 8px 0 6px;font-weight:800">LOCKED</div>` : ''}
+    <div class="gift-info-row">
+      <div class="gift-name">${isWrapped ? '???' : esc(g.title)}</div>
+      ${stealsHTML}
+      ${!isWrapped && holder ? `<div class="holder-name">&#128100; ${esc(holder.name)}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderStandings() {
+  const el = document.getElementById('player-standings');
+  const actor = getCurrentActor();
+  el.innerHTML = S.turnOrder.map((pid, idx) => {
+    const p = getPlayer(pid);
+    const gift = p.giftId ? getGift(p.giftId) : null;
+    const isActive = actor && actor.id === pid && !S.chainPlayerId;
+    const isChain = S.chainPlayerId === pid;
+    return `<div class="player-standing ${isActive ? 'active-turn' : ''} ${isChain ? 'in-chain' : ''}">
+      <div class="order-badge">${idx + 1}</div>
+      <div>
+        <div class="standing-name">${esc(p.name)}</div>
+        <div class="standing-gift">${gift ? (gift.isWrapped ? '&#127873; (wrapped)' : esc(gift.title)) : '— no gift —'}</div>
+      </div>
+      ${isActive ? '<span class="tag tag-orange" style="font-size:.65rem">TURN</span>' : ''}
+      ${isChain ? '<span class="tag tag-red" style="font-size:.65rem">CHAIN</span>' : ''}
+    </div>`;
+  }).join('');
+}
+
+// =====================================================================
+// RESULTS
+// =====================================================================
+function renderResults() {
+  const tbody = document.getElementById('results-body');
+  tbody.innerHTML = S.gifts.map(g => {
+    const submitter = getPlayer(g.submitterId);
+    const holder = getPlayer(g.holderId);
+    return `<tr>
+      <td>
+        ${g.image ? `<img src="${esc(g.image)}" onerror="this.style.display='none'">` : ''}
+        <strong>${esc(g.title)}</strong>
+        ${g.url ? `<br><a href="${esc(g.url)}" target="_blank" style="font-size:.75rem;color:var(--blue)">View on Amazon</a>` : ''}
+      </td>
+      <td>${esc(submitter?.name || '?')}</td>
+      <td><strong>${esc(holder?.name || 'Unclaimed')}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+// =====================================================================
+// RESET
+// =====================================================================
+function resetGame() {
+  S.phase = 'setup';
+  S.players = [];
+  S.gifts = [];
+  S.turnOrder = [];
+  S.currentTurnIdx = 0;
+  S.chainPlayerId = null;
+  S.justStolenGiftId = null;
+  S.submitIdx = 0;
+  S.pendingAction = null;
+  S.roomId = null;
+  S.playerTokens = [];
+  _remoteGifts = [];
+  renderSetup();
+  showScreen('screen-setup');
+}
+
+// =====================================================================
+// ESCAPE HELPER
+// =====================================================================
+function esc(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#039;');
+}
+</script>
+</body>
+</html>
