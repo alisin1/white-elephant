@@ -690,6 +690,16 @@ function startLocalMode() {
 let _remoteSocket = null;
 let _remoteGifts = [];
 
+function cacheGiftLocally(submitterId, gift) {
+  if (!S.gameId) return;
+  try {
+    const key = `we-game-${S.gameId}-gifts`;
+    const cache = JSON.parse(localStorage.getItem(key) || '{}');
+    cache[submitterId] = gift;
+    localStorage.setItem(key, JSON.stringify(cache));
+  } catch(e) {}
+}
+
 function startRemoteMode() {
   showSub('sub-remote');
   document.getElementById('remote-join-link-box').style.display = 'none';
@@ -740,8 +750,18 @@ function attachRemoteSocket() {
   _remoteSocket.emit('join_game', S.gameId);
   _remoteSocket.off('gift_submitted');
   _remoteSocket.off('player_updated');
+  _remoteSocket.off('gift_data');
+  _remoteSocket.on('gift_data', data => {
+    cacheGiftLocally(data.submitterId, data.gift);
+  });
   _remoteSocket.on('gift_submitted', data => {
-    if (data.allDone && data.gifts) _remoteGifts = data.gifts;
+    if (data.allDone && data.gifts) {
+      _remoteGifts = data.gifts;
+      // Cache the full set so a server restart can restore it
+      const cache = {};
+      data.gifts.forEach(g => { cache[g.submitterId] = g; });
+      try { localStorage.setItem(`we-game-${S.gameId}-gifts`, JSON.stringify(cache)); } catch(e) {}
+    }
     syncRemoteStatus(data.submitted, data.total);
     // mark the submitter
     const p = S.players.find(p => p.name === data.name);
@@ -778,9 +798,20 @@ async function reattachRemoteGame() {
       const submitted = data.players.filter(p => p.submitted).length;
       syncRemoteStatus(submitted, data.players.length);
       data.players.forEach(p => { if (p.submitted) markPlayerSubmitted(p.id); });
-      if (submitted === data.players.length && data.players.length > 0) {
-        document.getElementById('remote-start-btn').disabled = false;
-      }
+      // Fetch full gift data so Start Game works even after a page reload
+      try {
+        const gr = await fetch(`/api/games/${S.gameId}/gifts`);
+        if (gr.ok) {
+          const gd = await gr.json();
+          if (gd.gifts && gd.gifts.length > 0) {
+            _remoteGifts = gd.gifts;
+            const cache = {};
+            gd.gifts.forEach(g => { cache[g.submitterId] = g; });
+            try { localStorage.setItem(`we-game-${S.gameId}-gifts`, JSON.stringify(cache)); } catch(e) {}
+          }
+          if (gd.allDone) document.getElementById('remote-start-btn').disabled = false;
+        }
+      } catch(e) {}
     } else {
       await recreateGameOnServer();
     }
@@ -792,6 +823,31 @@ async function reattachRemoteGame() {
 async function recreateGameOnServer() {
   try {
     await pushGameToServer();
+    // Try to restore any gifts cached locally before the server lost them
+    const key = `we-game-${S.gameId}-gifts`;
+    const cached = JSON.parse(localStorage.getItem(key) || '{}');
+    const cachedEntries = Object.entries(cached);
+    if (cachedEntries.length > 0) {
+      try {
+        const giftsArray = cachedEntries.map(([submitterId, gift]) => ({ submitterId, ...gift }));
+        const r = await fetch(`/api/games/${S.gameId}/restore-gifts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gifts: giftsArray }),
+        });
+        if (r.ok) {
+          const rd = await r.json();
+          _remoteGifts = giftsArray.filter(g => g.title);
+          renderRemoteWaiting();
+          attachRemoteSocket();
+          S.players.forEach(p => { if (cached[p.id]) markPlayerSubmitted(p.id); });
+          syncRemoteStatus(rd.submitted, rd.total);
+          if (rd.allDone) document.getElementById('remote-start-btn').disabled = false;
+          toast(`Reconnected — ${rd.restored} gift${rd.restored !== 1 ? 's' : ''} restored.`, 5000);
+          return;
+        }
+      } catch(e) {}
+    }
     renderRemoteWaiting();
     attachRemoteSocket();
     toast('Reconnected to server — same link still works.', 4000);

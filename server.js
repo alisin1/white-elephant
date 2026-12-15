@@ -8,7 +8,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.json());
+app.use(express.json({ limit: '8mb' })); // base64 images can be large
 app.use(express.static(path.join(__dirname)));
 
 const games = new Map();
@@ -17,23 +17,32 @@ function randomId(len) {
   return crypto.randomBytes(len).toString('base64url').slice(0, len).toUpperCase();
 }
 
-// Create a game (client may supply its own stable ID)
+// Create or update a game (client supplies stable ID; merge instead of replace)
 app.post('/api/games', (req, res) => {
   const { id, name, players } = req.body;
   if (!players || players.length < 2) {
     return res.status(400).json({ error: 'Need at least 2 players' });
   }
   const gameId = (id && /^[A-Z0-9_-]{4,12}$/.test(id)) ? id : randomId(6);
+
+  const existing = games.get(gameId);
+  if (existing) {
+    // Merge: preserve submitted gift data for existing players, add new ones
+    const existingById = new Map(existing.players.map(p => [p.id, p]));
+    existing.players = players.map(p => {
+      const ep = existingById.get(p.id);
+      return ep ? { ...ep, name: p.name, active: true } : { id: p.id, name: p.name, submitted: false, gift: null, active: true };
+    });
+    existing.name = name || existing.name;
+    const active = existing.players.filter(p => p.active);
+    existing.phase = active.length > 0 && active.every(p => p.submitted) ? 'ready' : 'submit';
+    return res.json({ gameId });
+  }
+
   games.set(gameId, {
     id: gameId,
     name: name || 'White Elephant',
-    players: players.map(p => ({
-      id: p.id,
-      name: p.name,
-      submitted: false,
-      gift: null,
-      active: true,
-    })),
+    players: players.map(p => ({ id: p.id, name: p.name, submitted: false, gift: null, active: true })),
     phase: 'submit',
     created: Date.now(),
   });
@@ -52,6 +61,42 @@ app.get('/api/games/:id', (req, res) => {
       id: p.id, name: p.name, submitted: p.submitted,
     })),
   });
+});
+
+// Get submitted gift data (host uses this to restore _remoteGifts after reconnect)
+app.get('/api/games/:id/gifts', (req, res) => {
+  const g = games.get(req.params.id);
+  if (!g) return res.status(404).json({ error: 'Game not found' });
+  const submitted = g.players.filter(p => p.active && p.submitted);
+  res.json({
+    gifts: submitted.map(p => ({ ...p.gift, submitterId: p.id })),
+    allDone: g.phase === 'ready',
+  });
+});
+
+// Restore gifts from client cache after a server restart
+app.post('/api/games/:id/restore-gifts', (req, res) => {
+  const g = games.get(req.params.id);
+  if (!g) return res.status(404).json({ error: 'Game not found' });
+  const { gifts } = req.body;
+  if (!Array.isArray(gifts)) return res.status(400).json({ error: 'gifts must be an array' });
+
+  let restored = 0;
+  gifts.forEach(item => {
+    const p = g.players.find(p => String(p.id) === String(item.submitterId) && p.active && !p.submitted);
+    if (p && item.title) {
+      p.submitted = true;
+      p.gift = { title: item.title, image: item.image || null, url: item.url || '', boxColor: item.boxColor, ribbonColor: item.ribbonColor, bow: item.bow };
+      restored++;
+    }
+  });
+
+  const active = g.players.filter(p => p.active);
+  const submittedCount = active.filter(p => p.submitted).length;
+  const allDone = submittedCount === active.length && active.length > 0;
+  if (allDone) g.phase = 'ready';
+
+  res.json({ ok: true, restored, submitted: submittedCount, total: active.length, allDone });
 });
 
 // Remove a player from the submission phase
@@ -102,6 +147,8 @@ app.post('/api/games/:id/submit/:pid', (req, res) => {
   if (allDone) payload.gifts = active.map(p => ({ ...p.gift, submitterId: p.id }));
 
   io.to(req.params.id).emit('gift_submitted', payload);
+  // Emit individual gift data so the host browser can cache it in localStorage
+  io.to(req.params.id).emit('gift_data', { submitterId: p.id, gift: p.gift });
   res.json({ ok: true });
 });
 
