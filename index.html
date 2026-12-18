@@ -236,6 +236,9 @@ label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
       <p class="mt8">Ask them to look away while you hand it over, then let them click Ready.</p>
       <div class="sub-progress mt16" id="sub-progress-dots"></div>
       <button class="btn btn-primary mt16" onclick="playerClickedReady()" id="ready-btn" style="margin:16px auto 0">I'm Ready &#8594;</button>
+      <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
+        <button class="btn btn-ghost btn-sm" onclick="removeLocalPlayer()" style="color:var(--red);margin:0 auto;display:block">&#10005; Remove from game</button>
+      </div>
     </div>
   </div>
 
@@ -662,6 +665,19 @@ function removePlayer(id) {
   renderSetup();
 }
 
+function removeLocalPlayer() {
+  const removed = S.players[S.submitIdx];
+  if (!removed) return;
+  S.players.splice(S.submitIdx, 1);
+  toast(`${removed.name} removed from the game.`);
+  if (S.players.length < 1 || S.submitIdx >= S.players.length) {
+    if (S.gifts.length === 0) { showScreen('screen-setup'); renderSetup(); return; }
+    showPregame();
+  } else {
+    renderSubmitHost();
+  }
+}
+
 document.getElementById('new-player-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') addPlayer();
 });
@@ -869,7 +885,7 @@ function renderRemoteWaiting() {
     `<div class="remote-player-row" id="prow-${p.id}">
       <span style="font-weight:600;flex:1">${esc(p.name)}</span>
       <span class="remote-badge waiting" id="pbadge-${p.id}">Waiting</span>
-      <button class="btn btn-ghost btn-sm" onclick="removePlayerFromGame(${p.id}, ${JSON.stringify(p.name)})" title="Remove from game">&#10005;</button>
+      <button class="btn btn-ghost btn-sm" onclick="removePlayerFromGame(${p.id})" title="Remove from game">&#10005;</button>
     </div>`
   ).join('');
 }
@@ -910,9 +926,10 @@ function fallbackCopy(url) {
   toast('Link copied!');
 }
 
-async function removePlayerFromGame(playerId, playerName) {
+async function removePlayerFromGame(playerId) {
+  const player = S.players.find(p => p.id === playerId);
+  const playerName = player?.name || 'Player';
   if (!S.gameId) {
-    // Local mode — just remove from S.players
     S.players = S.players.filter(p => p.id !== playerId);
     renderRemoteWaiting();
     return;
@@ -920,7 +937,6 @@ async function removePlayerFromGame(playerId, playerName) {
   try {
     const resp = await fetch(`/api/games/${S.gameId}/players/${playerId}`, { method: 'DELETE' });
     if (!resp.ok) throw new Error();
-    // Remove from local player list too so they won't be in the game
     S.players = S.players.filter(p => p.id !== playerId);
     saveState();
     const badge = document.getElementById(`pbadge-${playerId}`);
